@@ -686,7 +686,7 @@ export function RoadmapTracker() {
             </Button>
 
             {filtersOpen && (
-              <div className="apple-glass-overlay expand-surface absolute right-0 top-[calc(100%+8px)] z-50 w-80 rounded-[8px] border p-4 space-y-3.5">
+              <div className="apple-glass-overlay expand-surface absolute right-0 top-[calc(100%+8px)] z-50 w-[min(20rem,calc(100vw-2rem))] rounded-[8px] border p-4 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                     Filter Problems
