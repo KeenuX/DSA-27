@@ -41,7 +41,16 @@ export default function LoginPage() {
     try {
       const { error: authErr } = await sb.auth.signInWithPassword(parsed.data);
       if (authErr) throw authErr;
-      router.push('/dashboard');
+      let returnTo = '/dashboard';
+      try {
+        const saved = sessionStorage.getItem('dsa27:return-to');
+        if (saved && saved.startsWith('/') && !saved.startsWith('//')) {
+          returnTo = saved;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      router.push(returnTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed');
     } finally {
@@ -55,7 +64,9 @@ export default function LoginPage() {
     setPending(true);
     try {
       try {
-        sessionStorage.setItem('dsa27:post-auth-next', '/dashboard');
+        const saved = sessionStorage.getItem('dsa27:return-to');
+        const next = saved && saved.startsWith('/') && !saved.startsWith('//') ? saved : '/dashboard';
+        sessionStorage.setItem('dsa27:post-auth-next', next);
       } catch {
         // Ignore storage errors
       }

@@ -71,7 +71,13 @@ const LC_QUERY = `
   }
 `;
 
-const CACHE_TTL_MS = 3 * 60 * 1000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 200;
+const HANDLE_RE = /^[a-zA-Z0-9._-]{1,40}$/;
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+};
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 const cache = new Map<string, { at: number; payload: unknown }>();
 
 const SLUG_TO_PROBLEM_ID = new Map<string, string>(
@@ -80,14 +86,17 @@ const SLUG_TO_PROBLEM_ID = new Map<string, string>(
 
 export async function GET(req: NextRequest) {
   const username = req.nextUrl.searchParams.get('username')?.trim();
-  if (!username) {
-    return NextResponse.json({ error: 'LeetCode username is required.' }, { status: 400 });
+  if (!username || !HANDLE_RE.test(username)) {
+    return NextResponse.json(
+      { error: 'Valid LeetCode username is required.' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
   }
 
   const cacheKey = username.toLowerCase();
   const cached = cache.get(cacheKey);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-    return NextResponse.json(cached.payload);
+    return NextResponse.json(cached.payload, { headers: PUBLIC_CACHE_HEADERS });
   }
 
   try {
@@ -115,7 +124,7 @@ export async function GET(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json(
         { error: `LeetCode returned HTTP ${res.status}. Try again in a moment.` },
-        { status: res.status === 429 ? 429 : 502 }
+        { status: res.status === 429 ? 429 : 502, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -124,7 +133,7 @@ export async function GET(req: NextRequest) {
     if (!matched) {
       return NextResponse.json(
         { error: `LeetCode user "${username}" was not found.` },
-        { status: 404 }
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -193,8 +202,12 @@ export async function GET(req: NextRequest) {
       submissionCalendar,
     };
 
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey) cache.delete(oldestKey);
+    }
     cache.set(cacheKey, { at: Date.now(), payload });
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, { headers: PUBLIC_CACHE_HEADERS });
   } catch (err) {
     const message =
       err instanceof Error && err.name === 'AbortError'
@@ -202,6 +215,6 @@ export async function GET(req: NextRequest) {
         : err instanceof Error
           ? err.message
           : 'Failed to reach LeetCode.';
-    return NextResponse.json({ error: message }, { status: 502 });
+    return NextResponse.json({ error: message }, { status: 502, headers: NO_STORE_HEADERS });
   }
 }

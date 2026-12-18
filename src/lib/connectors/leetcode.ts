@@ -21,18 +21,45 @@ export interface LeetCodeSyncResult {
   submissionCalendar?: Record<string, number>;
 }
 
-export async function syncLeetCodeUsername(username: string): Promise<LeetCodeSyncResult> {
+const LC_CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const lcClientCache = new Map<string, { at: number; data: LeetCodeSyncResult }>();
+const lcInFlight = new Map<string, Promise<LeetCodeSyncResult>>();
+
+export async function syncLeetCodeUsername(
+  username: string,
+  options?: { force?: boolean }
+): Promise<LeetCodeSyncResult> {
   const clean = username.trim();
   if (!clean) {
     throw new Error('Please enter a valid LeetCode username.');
   }
 
-  const res = await fetch(`/api/connectors/leetcode?username=${encodeURIComponent(clean)}`);
-  const json = (await res.json()) as LeetCodeSyncResult & { error?: string };
-  if (!res.ok) {
-    throw new Error(json.error ?? `LeetCode sync failed (HTTP ${res.status})`);
+  const key = clean.toLowerCase();
+  if (!options?.force) {
+    const cached = lcClientCache.get(key);
+    if (cached && Date.now() - cached.at < LC_CLIENT_CACHE_TTL_MS) {
+      return cached.data;
+    }
+    const existing = lcInFlight.get(key);
+    if (existing) {
+      return existing;
+    }
   }
-  return json;
+
+  const promise = (async () => {
+    const res = await fetch(`/api/connectors/leetcode?username=${encodeURIComponent(clean)}`);
+    const json = (await res.json()) as LeetCodeSyncResult & { error?: string };
+    if (!res.ok) {
+      throw new Error(json.error ?? `LeetCode sync failed (HTTP ${res.status})`);
+    }
+    lcClientCache.set(key, { at: Date.now(), data: json });
+    return json;
+  })().finally(() => {
+    lcInFlight.delete(key);
+  });
+
+  lcInFlight.set(key, promise);
+  return promise;
 }
 
 const NUMBER_TO_ID = new Map<number, string>(

@@ -64,7 +64,7 @@ export function PlatformConnectorsCard() {
     if (!clean) return false;
     setSyncingLc(true);
     try {
-      const res = await syncLeetCodeUsername(clean);
+      const res = await syncLeetCodeUsername(clean, { force: !silent });
       const newlyMarked = markProblemsSolved(
         res.recentAcceptedProblemIds,
         res.solvedAtByProblemId
@@ -128,7 +128,7 @@ export function PlatformConnectorsCard() {
     if (!clean) return false;
     setSyncingCf(true);
     try {
-      const res = await syncCodeforcesHandle(clean);
+      const res = await syncCodeforcesHandle(clean, { force: !silent });
       const newlyMarked = markProblemsSolved(
         res.acceptedProblemIds,
         res.solvedAtByProblemId

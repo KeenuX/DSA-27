@@ -27,6 +27,12 @@ interface CfSubmission {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MIN_REQUEST_GAP_MS = 2100;
+const MAX_CACHE_ENTRIES = 200;
+const HANDLE_RE = /^[a-zA-Z0-9._-]{1,40}$/;
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+};
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 let lastFetchAt = 0;
 const cache = new Map<string, { at: number; data: unknown }>();
@@ -52,14 +58,21 @@ async function throttledCfFetch<T>(url: string): Promise<T> {
   if (json.status !== 'OK') {
     throw new Error(json.comment ?? 'Codeforces API returned an error');
   }
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey) cache.delete(oldestKey);
+  }
   cache.set(url, { at: Date.now(), data: json.result });
   return json.result;
 }
 
 export async function GET(req: NextRequest) {
   const handle = req.nextUrl.searchParams.get('handle')?.trim();
-  if (!handle) {
-    return NextResponse.json({ error: 'Codeforces handle is required.' }, { status: 400 });
+  if (!handle || !HANDLE_RE.test(handle)) {
+    return NextResponse.json(
+      { error: 'Valid Codeforces handle is required.' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
   }
 
   const clean = encodeURIComponent(handle);
@@ -103,15 +116,18 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({
-      user,
-      ratingHistory,
-      acceptedProblemIds,
-      solvedAtByProblemId,
-      totalAcceptedSubmissions,
-    });
+    return NextResponse.json(
+      {
+        user,
+        ratingHistory,
+        acceptedProblemIds,
+        solvedAtByProblemId,
+        totalAcceptedSubmissions,
+      },
+      { headers: PUBLIC_CACHE_HEADERS }
+    );
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Codeforces sync failed';
-    return NextResponse.json({ error: msg }, { status: 502 });
+    return NextResponse.json({ error: msg }, { status: 502, headers: NO_STORE_HEADERS });
   }
 }

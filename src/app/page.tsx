@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { ArrowRight, Code2, Cpu, Repeat2, Trophy } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Code2, Cpu, Repeat2, Trophy } from 'lucide-react';
+import { LandingCtas } from '@/components/home/LandingCtas';
 import { AppLogo } from '@/components/ui/logo';
 
 const COVERAGE_ITEMS = [
@@ -108,33 +107,7 @@ export default function LandingPage() {
           repetition reviews, and your 13-structure Java Lab.
         </p>
 
-        {/* Primary Auth CTAs */}
-        <div
-          style={{ animationDelay: '190ms' }}
-          className="unlock-fly-center mt-8 flex flex-wrap items-center justify-center gap-3"
-        >
-          <Link href="/signup">
-            <Button size="lg" className="min-w-[168px]">
-              Sign Up Free
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button variant="outline" size="lg" className="min-w-[144px]">
-              Log In
-            </Button>
-          </Link>
-        </div>
-
-        {/* Subtle, discreet local mode option */}
-        <div style={{ animationDelay: '250ms' }} className="unlock-fly-center mt-6">
-          <Link
-            href="/roadmap"
-            className="font-mono text-[11px] tracking-wide text-zinc-400 underline-offset-4 transition-colors hover:text-zinc-700 hover:underline dark:text-zinc-500 dark:hover:text-zinc-300"
-          >
-            or continue locally without an account →
-          </Link>
-        </div>
+        <LandingCtas />
       </section>
 
       {/* Bottom Coverage Strip (mirroring reference template's footer trust row) */}

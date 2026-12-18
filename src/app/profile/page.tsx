@@ -204,6 +204,7 @@ export default function ProfilePage() {
                 <img
                   src={settings.avatar}
                   alt={displayName}
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -599,6 +600,8 @@ export default function ProfilePage() {
                     <img
                       src={av.src}
                       alt={av.label}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </button>

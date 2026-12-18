@@ -40,16 +40,6 @@ export function Navbar() {
     [pathname, router]
   );
 
-  React.useEffect(() => {
-    const targets = NAV_ITEMS.map((item) => item.href).filter((h) => h !== pathname);
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    targets.forEach((href, idx) => {
-      const t = setTimeout(() => warmRoute(href), 1200 + idx * 450);
-      timers.push(t);
-    });
-    return () => timers.forEach(clearTimeout);
-  }, [pathname, warmRoute]);
-
   const { progress, theme, username, avatar, authUser, updateSettings } = useTrackerStore(
     useShallow((s) => ({
       progress: s.state.progress,
@@ -96,7 +86,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={true}
+                prefetch={false}
                 data-tour={`nav-${item.href.slice(1)}`}
                 onMouseEnter={() => warmRoute(item.href)}
                 onFocus={() => warmRoute(item.href)}
@@ -155,6 +145,7 @@ export function Navbar() {
                 <img
                   src={avatar}
                   alt={username?.trim() || 'Profile'}
+                  decoding="async"
                   className="h-4 w-4 shrink-0 rounded-full object-cover"
                 />
               ) : (
@@ -202,7 +193,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={true}
+                  prefetch={false}
                   onMouseEnter={() => warmRoute(item.href)}
                   onClick={() => setMobileOpen(false)}
                   className={cn(

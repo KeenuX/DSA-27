@@ -53,26 +53,54 @@ async function throttledCfFetch<T>(url: string): Promise<T> {
   return json.result;
 }
 
-export async function syncCodeforcesHandle(handle: string): Promise<CfSyncResult> {
+const cfInFlight = new Map<string, Promise<CfSyncResult>>();
+
+export async function syncCodeforcesHandle(
+  handle: string,
+  options?: { force?: boolean }
+): Promise<CfSyncResult> {
   const clean = handle.trim();
   if (!clean) throw new Error('Please enter a valid Codeforces handle.');
 
+  const key = `cf:${clean.toLowerCase()}`;
+  if (!options?.force) {
+    const cached = responseCache.get(key);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+      return cached.data as CfSyncResult;
+    }
+    const pending = cfInFlight.get(key);
+    if (pending) return pending;
+  }
+
   // Prefer server-side connector route when running in the browser to avoid CORS/ad-blocker issues
   if (typeof window !== 'undefined') {
-    try {
-      const res = await fetch(`/api/connectors/codeforces?handle=${encodeURIComponent(clean)}`);
-      const json = (await res.json()) as CfSyncResult & { error?: string };
-      if (!res.ok) {
-        throw new Error(json.error ?? `Codeforces sync failed (HTTP ${res.status})`);
+    const promise = (async () => {
+      try {
+        const res = await fetch(`/api/connectors/codeforces?handle=${encodeURIComponent(clean)}`);
+        const json = (await res.json()) as CfSyncResult & { error?: string };
+        if (!res.ok) {
+          throw new Error(json.error ?? `Codeforces sync failed (HTTP ${res.status})`);
+        }
+        responseCache.set(key, { at: Date.now(), data: json });
+        return json;
+      } catch (err) {
+        // If local static/offline fallback, try direct public fetch only if network error
+        if (err instanceof Error && !err.message.includes('Failed to fetch')) {
+          throw err;
+        }
+        return fetchCfDirect(clean);
       }
-      return json;
-    } catch (err) {
-      // If local static/offline fallback, try direct public fetch only if network error
-      if (err instanceof Error && !err.message.includes('Failed to fetch')) {
-        throw err;
-      }
-    }
+    })().finally(() => {
+      cfInFlight.delete(key);
+    });
+    cfInFlight.set(key, promise);
+    return promise;
   }
+
+  return fetchCfDirect(clean);
+}
+
+async function fetchCfDirect(clean: string): Promise<CfSyncResult> {
 
   const encoded = encodeURIComponent(clean);
   const users = await throttledCfFetch<CfUserInfo[]>(

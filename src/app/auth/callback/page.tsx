@@ -95,9 +95,9 @@ export default function AuthCallbackPage() {
       }
 
       let target = safeNext ?? '/dashboard';
-      // Only route to /onboarding if user came from /signup OR has no profile username yet
-      // (Never bounce an existing user who explicitly logged in via /login)
-      if (safeNext !== '/dashboard') {
+      // Only check onboarding status when coming from /signup or an email confirmation link
+      // (Never override an explicit return page saved before clicking Log In)
+      if (!safeNext || safeNext === '/onboarding') {
         try {
           const { data: profileRow } = await sb
             .from('profiles')

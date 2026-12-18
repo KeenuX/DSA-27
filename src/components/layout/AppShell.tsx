@@ -47,6 +47,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/auth/');
   const showGuestBanner = initialized && !authUser && !guestBannerDismissed && !isPublicAuthPage;
 
+  // Remember the last non-auth page so logging in returns the user right where they were
+  React.useEffect(() => {
+    const isAuthRoute =
+      pathname === '/login' ||
+      pathname === '/signup' ||
+      pathname === '/forgot-password' ||
+      pathname.startsWith('/auth/');
+    if (!isAuthRoute) {
+      try {
+        sessionStorage.setItem('dsa27:return-to', pathname);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [pathname]);
+
   return (
     <div className="relative min-h-screen flex flex-col bg-[#f4f3ef] text-[#0e0e10] dark:bg-[#0e0e10] dark:text-[#f4f4f2]">
       {/* Architectural drafting grid backdrop for liquid glass refraction */}
@@ -119,13 +135,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               / 28 Steps / 171 LC / 66 CF / 13 Lab
             </div>
             <div className="flex items-center gap-5">
-              <Link href="/roadmap" className="hover:text-[#ffa116]">
+              <Link href="/roadmap" prefetch={false} className="hover:text-[#ffa116]">
                 Roadmap
               </Link>
-              <Link href="/reference" className="hover:text-[#ffa116]">
+              <Link href="/reference" prefetch={false} className="hover:text-[#ffa116]">
                 Reference
               </Link>
-              <Link href="/privacy" className="hover:text-[#ffa116]">
+              <Link href="/privacy" prefetch={false} className="hover:text-[#ffa116]">
                 Privacy
               </Link>
             </div>
