@@ -41,7 +41,7 @@ export default function LoginPage() {
     try {
       const { error: authErr } = await sb.auth.signInWithPassword(parsed.data);
       if (authErr) throw authErr;
-      router.push('/roadmap');
+      router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed');
     } finally {
@@ -54,6 +54,11 @@ export default function LoginPage() {
     setError(null);
     setPending(true);
     try {
+      try {
+        sessionStorage.setItem('dsa27:post-auth-next', '/dashboard');
+      } catch {
+        // Ignore storage errors
+      }
       const redirectTo = `${window.location.origin}/auth/callback`;
       const { error: authErr } = await sb.auth.signInWithOAuth({
         provider,

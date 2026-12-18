@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { AppLogo } from '@/components/ui/logo';
+import { getSupabaseClient } from '@/lib/storage/supabase';
 import { cn } from '@/lib/utils';
 import { useTrackerStore } from '@/store/useTrackerStore';
 import type { PlanType } from '@/types';
@@ -39,7 +40,7 @@ export default function OnboardingPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
@@ -49,16 +50,34 @@ export default function OnboardingPage() {
     setError(null);
     setSaving(true);
 
-    updateProfile({
+    const nextProfile = {
       username: cleanName,
       lcUsername: lcUsername.trim(),
       cfHandle: cfHandle.trim(),
-    });
+    };
+    updateProfile(nextProfile);
     updatePlan({ plan: selectedPlan });
     updateSettings({
       defaultPlatform: platformFocus,
       showOptional,
     });
+
+    // Persist profile immediately to Supabase (do not wait for the 2.5m batch queue)
+    const sb = getSupabaseClient();
+    const authUser = useTrackerStore.getState().authUser;
+    if (sb && authUser) {
+      try {
+        await sb.from('profiles').upsert({
+          id: authUser.id,
+          username: cleanName,
+          lc_username: nextProfile.lcUsername,
+          cf_handle: nextProfile.cfHandle,
+          plan: selectedPlan,
+        });
+      } catch {
+        // Non-blocking: local store & batch queue will retry
+      }
+    }
 
     const hasHandles = Boolean(lcUsername.trim() || cfHandle.trim());
     addToast({

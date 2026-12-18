@@ -42,7 +42,7 @@ export default function SignupPage() {
       const { data, error: authErr } = await sb.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
       if (authErr) throw authErr;
       if (data.session) {
@@ -62,7 +62,12 @@ export default function SignupPage() {
     setError(null);
     setPending(true);
     try {
-      const redirectTo = `${window.location.origin}/auth/callback?next=/onboarding`;
+      try {
+        sessionStorage.setItem('dsa27:post-auth-next', '/onboarding');
+      } catch {
+        // Ignore storage errors
+      }
+      const redirectTo = `${window.location.origin}/auth/callback`;
       const { error: authErr } = await sb.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo },

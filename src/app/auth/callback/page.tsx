@@ -69,32 +69,54 @@ export default function AuthCallbackPage() {
       }
 
       const rawNext = params.get('next');
+      let storedNext: string | null = null;
+      try {
+        storedNext = sessionStorage.getItem('dsa27:post-auth-next');
+        sessionStorage.removeItem('dsa27:post-auth-next');
+      } catch {
+        // Ignore storage errors
+      }
+
+      const explicitNext = rawNext ?? storedNext;
       const safeNext =
-        rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
+        explicitNext && explicitNext.startsWith('/') && !explicitNext.startsWith('//')
+          ? explicitNext
+          : null;
+
+      // Confirm session exists before redirecting
+      const { data: sessionData } = await sb.auth.getSession();
+      const session = sessionData.session;
+      if (!session) {
+        if (active) {
+          setStatus('error');
+          setErrorMsg('No active session was returned. Please try signing in again.');
+        }
+        return;
+      }
 
       let target = safeNext ?? '/dashboard';
-      if (!safeNext) {
+      // Only route to /onboarding if user came from /signup OR has no profile username yet
+      // (Never bounce an existing user who explicitly logged in via /login)
+      if (safeNext !== '/dashboard') {
         try {
-          const { data: sessionData } = await sb.auth.getSession();
-          const uid = sessionData.session?.user?.id;
-          if (uid) {
-            const { data: profileRow } = await sb
-              .from('profiles')
-              .select('username')
-              .eq('id', uid)
-              .maybeSingle();
-            if (!profileRow?.username) {
-              target = '/onboarding';
-            }
+          const { data: profileRow } = await sb
+            .from('profiles')
+            .select('username')
+            .eq('id', session.user.id)
+            .maybeSingle();
+          if (profileRow?.username) {
+            target = '/dashboard';
+          } else {
+            target = '/onboarding';
           }
         } catch {
-          // Fall back to dashboard if profile check fails
+          // Keep safeNext or fall back to dashboard
         }
       }
 
       if (active) {
         setStatus('success');
-        setTimeout(() => router.replace(target), 250);
+        setTimeout(() => router.replace(target), 200);
       }
     }
 
