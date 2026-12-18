@@ -1,0 +1,16 @@
+{
+  "name": "DSA in Java — 27-Step Mastery Tracker",
+  "short_name": "DSA 27-Step",
+  "description": "Progress tracker for the 27-Step Java DSA & Competitive Programming Curriculum.",
+  "start_url": "/roadmap",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#ffa116",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

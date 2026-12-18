@@ -1,0 +1,448 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Link2,
+  Lock,
+  RefreshCw,
+  Upload,
+} from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
+import { Badge } from '@/components/ui/badge';
+import { SyncedCheckBadge } from '@/components/ui/synced-check';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input, Textarea } from '@/components/ui/input';
+import { syncCodeforcesHandle } from '@/lib/cf/api';
+import { parseLeetCodeBulkInput, syncLeetCodeUsername } from '@/lib/connectors/leetcode';
+import { formatDisplayDate, getCfRankTitle } from '@/lib/utils';
+import { useTrackerStore } from '@/store/useTrackerStore';
+import type { ContestEntry } from '@/types';
+
+export function PlatformConnectorsCard() {
+  const {
+    authUser,
+    profile,
+    contests,
+    dateFormat,
+    updateProfile,
+    markProblemsSolved,
+    upsertContests,
+    addToast,
+  } = useTrackerStore(
+    useShallow((s) => ({
+      authUser: s.authUser,
+      profile: s.state.profile,
+      contests: s.state.contests,
+      dateFormat: s.state.settings.dateFormat,
+      updateProfile: s.updateProfile,
+      markProblemsSolved: s.markProblemsSolved,
+      upsertContests: s.upsertContests,
+      addToast: s.addToast,
+    }))
+  );
+
+  const [lcInput, setLcInput] = React.useState(profile.lcUsername || '');
+  const [cfInput, setCfInput] = React.useState(profile.cfHandle || '');
+  const [syncingLc, setSyncingLc] = React.useState(false);
+  const [syncingCf, setSyncingCf] = React.useState(false);
+  const [bulkOpen, setBulkOpen] = React.useState(false);
+  const [bulkText, setBulkText] = React.useState('');
+
+  React.useEffect(() => {
+    if (profile.lcUsername && !lcInput) setLcInput(profile.lcUsername);
+    if (profile.cfHandle && !cfInput) setCfInput(profile.cfHandle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.lcUsername, profile.cfHandle]);
+
+  const handleSyncLeetCode = async (silent = false): Promise<boolean> => {
+    const clean = lcInput.trim();
+    if (!clean) return false;
+    setSyncingLc(true);
+    try {
+      const res = await syncLeetCodeUsername(clean);
+      const newlyMarked = markProblemsSolved(
+        res.recentAcceptedProblemIds,
+        res.solvedAtByProblemId
+      );
+      const nowIso = new Date().toISOString();
+
+      updateProfile({
+        lcUsername: res.username,
+        lcTotalSolved: res.totalSolved,
+        lcEasySolved: res.easySolved,
+        lcMediumSolved: res.mediumSolved,
+        lcHardSolved: res.hardSolved,
+        lcContestsCount: res.contestsAttended,
+        lcRating: res.contestRating ?? profile.lcRating,
+        lastLcSyncedAt: nowIso,
+        lastSyncedAt: nowIso,
+      });
+
+      const existingNames = new Set(contests.map((c) => c.name));
+      const newLcContests: ContestEntry[] = res.recentContests
+        .filter((rc) => !existingNames.has(rc.title))
+        .map((rc, idx) => ({
+          id: `lc-rc-${rc.date}-${idx}-${rc.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`,
+          platform: 'lc',
+          name: rc.title,
+          kind: 'live',
+          date: rc.date,
+          solved: rc.solved,
+          rank: rc.rank,
+          ratingAfter: rc.rating,
+          upsolve: [],
+          notes: 'Imported from LeetCode public connector',
+          updatedAt: nowIso,
+        }));
+      if (newLcContests.length > 0) {
+        upsertContests(newLcContests);
+      }
+
+      if (!silent) {
+        addToast({
+          title: `LeetCode "${res.username}" connected`,
+          description: `${res.totalSolved} total solved (${res.easySolved}E / ${res.mediumSolved}M / ${res.hardSolved}H) · ${res.recentAcceptedProblemIds.length} matched in recent ${res.recentScannedCount} AC submissions (${newlyMarked} newly marked).`,
+          variant: 'success',
+        });
+      }
+      return true;
+    } catch (err) {
+      addToast({
+        title: 'LeetCode sync failed',
+        description: err instanceof Error ? err.message : 'Unable to reach LeetCode public API.',
+        variant: 'warning',
+      });
+      return false;
+    } finally {
+      setSyncingLc(false);
+    }
+  };
+
+  const handleSyncCodeforces = async (silent = false): Promise<boolean> => {
+    const clean = cfInput.trim();
+    if (!clean) return false;
+    setSyncingCf(true);
+    try {
+      const res = await syncCodeforcesHandle(clean);
+      const newlyMarked = markProblemsSolved(
+        res.acceptedProblemIds,
+        res.solvedAtByProblemId
+      );
+      const nowIso = new Date().toISOString();
+
+      updateProfile({
+        cfHandle: res.user.handle,
+        cfRating: res.user.rating ?? profile.cfRating,
+        cfMaxRating: res.user.maxRating ?? profile.cfMaxRating,
+        cfRank: res.user.rank ?? profile.cfRank,
+        lastCfSyncedAt: nowIso,
+        lastSyncedAt: nowIso,
+      });
+
+      const existingNames = new Set(contests.map((c) => c.name));
+      const newCfContests: ContestEntry[] = res.ratingHistory
+        .slice(-15)
+        .filter((rc) => !existingNames.has(rc.contestName))
+        .map((rc) => ({
+          id: `cf-rc-${rc.contestId}`,
+          platform: 'cf',
+          name: rc.contestName,
+          kind: 'live',
+          date: new Date(rc.ratingUpdateTimeSeconds * 1000).toISOString().slice(0, 10),
+          solved: 0,
+          rank: rc.rank,
+          ratingBefore: rc.oldRating,
+          ratingAfter: rc.newRating,
+          upsolve: [],
+          notes: 'Imported from Codeforces public connector',
+          updatedAt: nowIso,
+        }));
+      if (newCfContests.length > 0) {
+        upsertContests(newCfContests);
+      }
+
+      if (!silent) {
+        addToast({
+          title: `Codeforces "${res.user.handle}" connected`,
+          description: `Rating: ${res.user.rating ?? 'Unrated'} (${res.user.rank ?? 'newbie'}) · ${res.acceptedProblemIds.length} roadmap CF problems matched (${newlyMarked} newly marked).`,
+          variant: 'success',
+        });
+      }
+      return true;
+    } catch (err) {
+      addToast({
+        title: 'Codeforces sync failed',
+        description: err instanceof Error ? err.message : 'Unable to reach Codeforces public API.',
+        variant: 'warning',
+      });
+      return false;
+    } finally {
+      setSyncingCf(false);
+    }
+  };
+
+  const handleSyncBoth = async () => {
+    const tasks: Promise<boolean>[] = [];
+    if (lcInput.trim()) tasks.push(handleSyncLeetCode(false));
+    if (cfInput.trim()) tasks.push(handleSyncCodeforces(false));
+    await Promise.all(tasks);
+  };
+
+  const handleBulkImportLc = () => {
+    const { matchedIds, unmatchedTokens } = parseLeetCodeBulkInput(bulkText);
+    if (matchedIds.length === 0) {
+      addToast({
+        title: 'No matching roadmap LeetCode problems found',
+        description: 'Paste problem numbers (e.g. 1, 53, 1929) or LeetCode URLs.',
+        variant: 'warning',
+      });
+      return;
+    }
+    const newlyMarked = markProblemsSolved(matchedIds);
+    addToast({
+      title: `Imported ${matchedIds.length} roadmap LeetCode problems`,
+      description: `${newlyMarked} newly marked solved${unmatchedTokens.length ? ` (${unmatchedTokens.length} not in the 171-problem roadmap)` : ''}.`,
+      variant: 'success',
+    });
+    setBulkText('');
+    setBulkOpen(false);
+  };
+
+  const cfRank = getCfRankTitle(profile.cfRating || 0);
+
+  if (!authUser) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border border-zinc-900/15 bg-zinc-900/[0.04] text-zinc-500 dark:border-white/14 dark:bg-white/[0.05] dark:text-zinc-400">
+              <Lock className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-bold tracking-tight">Platform Connectors</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Sign in to connect your LeetCode &amp; Codeforces accounts and sync progress.
+              </p>
+            </div>
+          </div>
+          <Link href="/login">
+            <Button size="sm">Sign in</Button>
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-[#ffa116]" />
+              Platform Connectors
+            </CardTitle>
+            <CardDescription>
+              Sync public stats, contest history, and solved roadmap problems. No login needed.
+            </CardDescription>
+          </div>
+          {(lcInput.trim() || cfInput.trim()) && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={syncingLc || syncingCf}
+              onClick={() => void handleSyncBoth()}
+            >
+              <RefreshCw
+                className={syncingLc || syncingCf ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+              />
+              Sync Connected
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="grid gap-4 md:grid-cols-2">
+        {/* LeetCode Connector */}
+        <div className="rounded-xl border border-zinc-200/80 bg-white/50 p-4 space-y-3 dark:border-white/10 dark:bg-white/4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#ffa116]/15 text-xs font-extrabold text-[#b56b00] dark:text-[#ffa116]">
+                LC
+              </span>
+              <span className="font-semibold text-sm">LeetCode Connector</span>
+            </div>
+            {profile.lastLcSyncedAt ? (
+              <SyncedCheckBadge
+                label={`Synced ${formatDisplayDate(profile.lastLcSyncedAt, dateFormat)}`}
+              />
+            ) : (
+              <Badge variant="outline">Not synced</Badge>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Input
+              value={lcInput}
+              onChange={(e) => setLcInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && lcInput.trim() && !syncingLc) {
+                  e.preventDefault();
+                  void handleSyncLeetCode();
+                }
+              }}
+              placeholder="LeetCode username"
+              aria-label="LeetCode username connector"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={syncingLc || !lcInput.trim()}
+              onClick={() => void handleSyncLeetCode(false)}
+            >
+              <RefreshCw className={syncingLc ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+              {syncingLc ? 'Syncing…' : 'Sync LC'}
+            </Button>
+          </div>
+
+          {profile.lcUsername && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="secondary">Total: {profile.lcTotalSolved}</Badge>
+              {profile.lcEasySolved !== undefined && (
+                <Badge variant="easy">{profile.lcEasySolved} Easy</Badge>
+              )}
+              {profile.lcMediumSolved !== undefined && (
+                <Badge variant="medium">{profile.lcMediumSolved} Med</Badge>
+              )}
+              {profile.lcHardSolved !== undefined && (
+                <Badge variant="hard">{profile.lcHardSolved} Hard</Badge>
+              )}
+              {profile.lcRating !== undefined && (
+                <Badge variant="accent">Contest: {profile.lcRating}</Badge>
+              )}
+              <a
+                href={`https://leetcode.com/u/${encodeURIComponent(profile.lcUsername)}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-auto inline-flex items-center gap-1 text-[#c97800] hover:underline dark:text-[#ffa116]"
+              >
+                Profile <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          )}
+
+          <p className="text-[11px] text-zinc-500">
+            Syncs total counts, contests, and your latest 20 accepted problems. Use bulk import for
+            older solves.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setBulkOpen((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#c97800] hover:underline dark:text-[#ffa116]"
+          >
+            {bulkOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            Import older LeetCode solves
+          </button>
+
+          {bulkOpen && (
+            <div className="space-y-2 pt-1">
+              <Textarea
+                rows={3}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                placeholder="Paste LC numbers, slugs, or URLs (e.g. 1, 53, 1929, https://leetcode.com/problems/koko-eating-bananas/)"
+                className="min-h-[72px] text-xs font-mono"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!bulkText.trim()}
+                onClick={handleBulkImportLc}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Match &amp; Mark Solved
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Codeforces Connector */}
+        <div className="rounded-xl border border-zinc-200/80 bg-white/50 p-4 space-y-3 dark:border-white/10 dark:bg-white/4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/15 text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                CF
+              </span>
+              <span className="font-semibold text-sm">Codeforces Connector</span>
+            </div>
+            {profile.lastCfSyncedAt ? (
+              <SyncedCheckBadge
+                label={`Synced ${formatDisplayDate(profile.lastCfSyncedAt, dateFormat)}`}
+              />
+            ) : (
+              <Badge variant="outline">Not synced</Badge>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Input
+              value={cfInput}
+              onChange={(e) => setCfInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && cfInput.trim() && !syncingCf) {
+                  e.preventDefault();
+                  void handleSyncCodeforces();
+                }
+              }}
+              placeholder="Codeforces handle (e.g. tourist)"
+              aria-label="Codeforces handle connector"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={syncingCf || !cfInput.trim()}
+              onClick={() => void handleSyncCodeforces(false)}
+            >
+              <RefreshCw className={syncingCf ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+              {syncingCf ? 'Syncing…' : 'Sync CF'}
+            </Button>
+          </div>
+
+          {profile.cfHandle && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <Badge variant="secondary">
+                Rating: {profile.cfRating || 'Unrated'}
+              </Badge>
+              {profile.cfMaxRating !== undefined && (
+                <Badge variant="outline">Max: {profile.cfMaxRating}</Badge>
+              )}
+              <span className={`font-semibold capitalize ${cfRank.colorClass}`}>
+                {profile.cfRank ?? cfRank.title}
+              </span>
+              <a
+                href={`https://codeforces.com/profile/${encodeURIComponent(profile.cfHandle)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-auto inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
+              >
+                Profile <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          )}
+
+          <p className="text-[11px] text-zinc-500">
+            Syncs rating, rank, recent contests, and accepted roadmap problems from your public
+            submissions.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
