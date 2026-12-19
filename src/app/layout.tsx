@@ -18,6 +18,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://dsa-27.vercel.app').replace(/\/+$/, ''),
+  ),
+  alternates: {
+    canonical: '/',
+  },
+  verification: {
+    google: '6cxsC-l3u5CgP639HY3YRYvs0Os6UAlpUKVYQ9uN_BI',
+  },
   title: {
     default: 'DSA in Java — 27-Step Mastery Roadmap Tracker',
     template: '%s | DSA 27-Step',
