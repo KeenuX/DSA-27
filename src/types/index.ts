@@ -87,6 +87,7 @@ export interface ContestEntry {
   rank?: number;
   ratingBefore?: number;
   ratingAfter?: number;
+  url?: string;
   upsolve: UpsolveItem[];
   notes: string;
   updatedAt: string;
@@ -155,8 +156,11 @@ export interface ProfileMeta {
   lastCfSyncedAt?: string;
 }
 
+export type AccentTheme = 'amber' | 'sage' | 'cobalt' | 'terracotta';
+
 export interface UserSettings {
   theme: 'system' | 'light' | 'dark';
+  accentTheme?: AccentTheme;
   defaultPlatform: 'both' | 'lc' | 'cf';
   showOptional: boolean;
   compactDensity: boolean;

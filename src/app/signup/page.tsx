@@ -39,10 +39,35 @@ export default function SignupPage() {
     if (!sb) return;
     setPending(true);
     try {
+      // Create the account confirmed on the server when configured so users go straight
+      // from signup -> onboarding -> app without a separate email-verify + login loop.
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsed.data),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        created?: boolean;
+        fallback?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        throw new Error(payload.error ?? 'Sign-up failed');
+      }
+
+      if (payload.created) {
+        const { error: signInErr } = await sb.auth.signInWithPassword(parsed.data);
+        if (signInErr) throw signInErr;
+        router.replace('/onboarding');
+        return;
+      }
+
+      // Fallback when SUPABASE_SERVICE_ROLE_KEY is not set in this environment
       const { data, error: authErr } = await sb.auth.signUp({
         email: parsed.data.email,
         password: parsed.data.password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
       });
       if (authErr) throw authErr;
       if (data.session) {

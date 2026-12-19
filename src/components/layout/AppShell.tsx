@@ -50,6 +50,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Remember the last non-auth page so logging in returns the user right where they were
   React.useEffect(() => {
     const isAuthRoute =
+      pathname === '/' ||
+      pathname === '/onboarding' ||
       pathname === '/login' ||
       pathname === '/signup' ||
       pathname === '/forgot-password' ||
@@ -64,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-[#f4f3ef] text-[#0e0e10] dark:bg-[#0e0e10] dark:text-[#f4f4f2]">
+    <div className="relative min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]">
       {/* Architectural drafting grid backdrop for liquid glass refraction */}
       <div aria-hidden="true" className="lg-ambient-bg pointer-events-none fixed inset-0 z-0" />
 
@@ -75,11 +77,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {storageWarning && (
           <div
             role="alert"
-            className="border-b border-zinc-900/20 bg-[#ffa116]/18 px-4 py-2 font-mono text-[11px] text-zinc-950 dark:border-white/15 dark:text-amber-100 no-print"
+            className="border-b border-zinc-900/20 bg-[var(--accent-soft)] px-4 py-2 font-mono text-[11px] text-zinc-950 dark:border-white/15 dark:text-zinc-100 no-print"
           >
             <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
               <span className="flex items-center gap-2 font-medium">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#ffa116]" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 {storageWarning}
               </span>
               <button
@@ -98,12 +100,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="border-b border-zinc-900/14 bg-white/85 px-4 py-1.5 font-mono text-[11px] text-zinc-700 dark:border-white/12 dark:bg-[#17171a] dark:text-zinc-300 no-print">
             <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Info className="h-3 w-3 shrink-0 text-[#ffa116]" />
+                <Info className="h-3 w-3 shrink-0 text-[var(--accent)]" />
                 <span>
                   {UI_STRINGS.guestBanner}{' '}
                   <Link
                     href="/login"
-                    className="font-bold text-[#a86400] underline underline-offset-2 dark:text-[#ffa116]"
+                    className="font-bold text-[var(--accent-text)] underline underline-offset-2"
                   >
                     Sign in
                   </Link>
@@ -135,13 +137,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               / 28 Steps / 171 LC / 66 CF / 13 Lab
             </div>
             <div className="flex items-center gap-5">
-              <Link href="/roadmap" prefetch={false} className="hover:text-[#ffa116]">
+              <Link href="/roadmap" prefetch={false} className="hover:text-[var(--accent-text)]">
                 Roadmap
               </Link>
-              <Link href="/reference" prefetch={false} className="hover:text-[#ffa116]">
+              <Link href="/reference" prefetch={false} className="hover:text-[var(--accent-text)]">
                 Reference
               </Link>
-              <Link href="/privacy" prefetch={false} className="hover:text-[#ffa116]">
+              <Link href="/privacy" prefetch={false} className="hover:text-[var(--accent-text)]">
                 Privacy
               </Link>
             </div>

@@ -22,6 +22,7 @@ export function generateDeviceId(): string {
 export function createDefaultSettings(): UserSettings {
   return {
     theme: 'dark',
+    accentTheme: 'amber',
     defaultPlatform: 'both',
     showOptional: true,
     compactDensity: false,

@@ -17,6 +17,7 @@ import type {
   ProblemNote,
   ProblemProgress,
   ProfileMeta,
+  ReviewHistoryEntry,
   ReviewStage,
   StudyLogEntry,
   UserSettings,
@@ -72,6 +73,36 @@ function toUuid(raw: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+function isMissingColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: string }).code;
+  const msg = String((error as { message?: string }).message ?? '').toLowerCase();
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    msg.includes('schema cache') ||
+    (msg.includes('column') && msg.includes('does not exist'))
+  );
+}
+
+/**
+ * Runs an upsert/insert with extended columns from migration 0002, and automatically
+ * falls back to the legacy 0001 column set if 0002 has not been applied yet.
+ */
+async function executeWithLegacyFallback(
+  runExtended: () => PromiseLike<{ error: unknown }>,
+  runLegacy: () => PromiseLike<{ error: unknown }>
+): Promise<void> {
+  const { error } = await runExtended();
+  if (!error) return;
+  if (isMissingColumnError(error)) {
+    const fallback = await runLegacy();
+    if (fallback.error) throw fallback.error;
+    return;
+  }
+  throw error;
+}
+
 export class SupabaseAdapter implements StorageAdapter {
   private readonly client: SupabaseClient;
   private readonly userId: string;
@@ -88,6 +119,7 @@ export class SupabaseAdapter implements StorageAdapter {
       profileRes,
       progRes,
       notesRes,
+      reviewEventsRes,
       contestsRes,
       labRes,
       assessRes,
@@ -98,6 +130,11 @@ export class SupabaseAdapter implements StorageAdapter {
       this.client.from('profiles').select('*').eq('id', this.userId).maybeSingle(),
       this.client.from('problem_progress').select('*').eq('user_id', this.userId),
       this.client.from('problem_notes').select('*').eq('user_id', this.userId),
+      this.client
+        .from('review_events')
+        .select('*')
+        .eq('user_id', this.userId)
+        .order('done_at', { ascending: true }),
       this.client.from('contests').select('*').eq('user_id', this.userId),
       this.client.from('lab_progress').select('*').eq('user_id', this.userId),
       this.client.from('assessment_results').select('*').eq('user_id', this.userId),
@@ -110,6 +147,7 @@ export class SupabaseAdapter implements StorageAdapter {
       profileRes.error ||
       progRes.error ||
       notesRes.error ||
+      reviewEventsRes.error ||
       contestsRes.error ||
       labRes.error ||
       assessRes.error ||
@@ -117,6 +155,17 @@ export class SupabaseAdapter implements StorageAdapter {
       checklistRes.error ||
       activityRes.error;
     if (firstErr) throw firstErr;
+
+    const reviewHistoryByProblem: Record<string, ReviewHistoryEntry[]> = {};
+    for (const row of reviewEventsRes.data ?? []) {
+      const pid = row.problem_id as string;
+      const list = reviewHistoryByProblem[pid] ?? (reviewHistoryByProblem[pid] = []);
+      list.push({
+        stage: Number(row.stage ?? 0),
+        outcome: row.outcome as ReviewHistoryEntry['outcome'],
+        at: (row.done_at as string) ?? new Date().toISOString(),
+      });
+    }
 
     const progress: Record<string, ProblemProgress> = {};
     for (const row of progRes.data ?? []) {
@@ -137,7 +186,7 @@ export class SupabaseAdapter implements StorageAdapter {
           stage: (Number(row.review_stage ?? 0) as ReviewStage) ?? 0,
           nextReviewAt: (row.next_review_at as string | null) ?? undefined,
           mastery: (row.mastery as ProblemProgress['review']['mastery']) ?? 'new',
-          history: [],
+          history: reviewHistoryByProblem[row.problem_id as string] ?? [],
         },
         deviceId: (row.device_id as string | null) ?? undefined,
         updatedAt: (row.updated_at as string) ?? new Date().toISOString(),
@@ -157,7 +206,7 @@ export class SupabaseAdapter implements StorageAdapter {
     }
 
     const contests: ContestEntry[] = (contestsRes.data ?? []).map((row) => ({
-      id: row.id as string,
+      id: ((row.external_id as string | null) ?? (row.id as string)),
       platform: row.platform as ContestEntry['platform'],
       name: (row.name as string) ?? '',
       kind: row.kind as ContestEntry['kind'],
@@ -166,6 +215,7 @@ export class SupabaseAdapter implements StorageAdapter {
       rank: row.rank !== null ? Number(row.rank) : undefined,
       ratingBefore: row.rating_before !== null ? Number(row.rating_before) : undefined,
       ratingAfter: row.rating_after !== null ? Number(row.rating_after) : undefined,
+      url: (row.external_url as string | null) ?? undefined,
       upsolve: (row.upsolve as ContestEntry['upsolve']) ?? [],
       notes: (row.notes as string) ?? '',
       updatedAt: (row.updated_at as string) ?? new Date().toISOString(),
@@ -216,6 +266,10 @@ export class SupabaseAdapter implements StorageAdapter {
         minutes: Number(row.minutes ?? 0),
         problemsTouched: Number(row.solved_count ?? 0),
         reviewsCompleted: Number(row.reviews_count ?? 0),
+        maintenanceDone:
+          row.maintenance_done !== undefined && row.maintenance_done !== null
+            ? Boolean(row.maintenance_done)
+            : undefined,
       };
     }
 
@@ -237,16 +291,45 @@ export class SupabaseAdapter implements StorageAdapter {
         plan: (prof?.plan as PlanState['plan']) ?? 'beginner',
         startDate: (prof?.plan_start as string) ?? base.plan.startDate,
         maintenanceMode: Boolean(prof?.maintenance_mode),
+        maintenancePausedDays: Number(prof?.maintenance_paused_days ?? 0),
+        dailyTasksDone:
+          (prof?.daily_tasks_done as PlanState['dailyTasksDone'] | null) ?? {},
       },
       profile: {
         username: (prof?.username as string) ?? '',
         lcUsername: (prof?.lc_username as string) ?? '',
         cfHandle: (prof?.cf_handle as string) ?? '',
         lcTotalSolved: Number(prof?.lc_total_solved ?? 0),
+        lcEasySolved:
+          prof?.lc_easy_solved !== undefined && prof?.lc_easy_solved !== null
+            ? Number(prof.lc_easy_solved)
+            : undefined,
+        lcMediumSolved:
+          prof?.lc_medium_solved !== undefined && prof?.lc_medium_solved !== null
+            ? Number(prof.lc_medium_solved)
+            : undefined,
+        lcHardSolved:
+          prof?.lc_hard_solved !== undefined && prof?.lc_hard_solved !== null
+            ? Number(prof.lc_hard_solved)
+            : undefined,
         lcContestsCount: Number(prof?.lc_contests_count ?? 0),
+        lcRating:
+          prof?.lc_rating !== undefined && prof?.lc_rating !== null
+            ? Number(prof.lc_rating)
+            : undefined,
         cfRating: Number(prof?.cf_rating ?? 0),
+        cfMaxRating:
+          prof?.cf_max_rating !== undefined && prof?.cf_max_rating !== null
+            ? Number(prof.cf_max_rating)
+            : undefined,
+        cfRank: (prof?.cf_rank as string | null) ?? undefined,
+        lastSyncedAt: (prof?.last_synced_at as string | null) ?? undefined,
+        lastLcSyncedAt: (prof?.last_lc_synced_at as string | null) ?? undefined,
+        lastCfSyncedAt: (prof?.last_cf_synced_at as string | null) ?? undefined,
       },
       settings: { ...base.settings, ...rawSettings },
+      unlockedAchievements:
+        (prof?.unlocked_achievements as Record<string, string> | null) ?? {},
     });
   }
 
@@ -292,8 +375,8 @@ export class SupabaseAdapter implements StorageAdapter {
     };
   }
 
-  private toContestRow(c: ContestEntry) {
-    return {
+  private toContestRow(c: ContestEntry, includeExtended = true) {
+    const base = {
       id: toUuid(c.id),
       user_id: this.userId,
       platform: c.platform,
@@ -307,6 +390,12 @@ export class SupabaseAdapter implements StorageAdapter {
       upsolve: c.upsolve,
       notes: c.notes,
       updated_at: c.updatedAt,
+    };
+    if (!includeExtended) return base;
+    return {
+      ...base,
+      external_id: c.id,
+      external_url: c.url ?? null,
     };
   }
 
@@ -356,22 +445,38 @@ export class SupabaseAdapter implements StorageAdapter {
     };
   }
 
-  private toActivityDayRow(d: StudyLogEntry) {
-    return {
+  private toActivityDayRow(d: StudyLogEntry, includeExtended = true) {
+    const base = {
       user_id: this.userId,
       day: d.day,
       solved_count: d.problemsTouched,
       reviews_count: d.reviewsCompleted,
       minutes: d.minutes,
     };
+    if (!includeExtended) return base;
+    return {
+      ...base,
+      maintenance_done: Boolean(d.maintenanceDone),
+    };
+  }
+
+  async saveReviewEvent(problemId: string, entry: ReviewHistoryEntry): Promise<void> {
+    const { error } = await this.client.from('review_events').insert({
+      user_id: this.userId,
+      problem_id: problemId,
+      stage: entry.stage,
+      outcome: entry.outcome,
+      done_at: entry.at,
+    });
+    if (error) throw error;
   }
 
   async saveContests(contests: ContestEntry[]): Promise<void> {
     if (contests.length === 0) return;
-    const { error } = await this.client
-      .from('contests')
-      .upsert(contests.map((c) => this.toContestRow(c)));
-    if (error) throw error;
+    await executeWithLegacyFallback(
+      () => this.client.from('contests').upsert(contests.map((c) => this.toContestRow(c, true))),
+      () => this.client.from('contests').upsert(contests.map((c) => this.toContestRow(c, false)))
+    );
   }
 
   async saveSettings(s: UserSettings): Promise<void> {
@@ -391,10 +496,11 @@ export class SupabaseAdapter implements StorageAdapter {
         break;
       }
       case 'contest': {
-        const { error } = await this.client
-          .from('contests')
-          .upsert(this.toContestRow(e as ContestEntry));
-        if (error) throw error;
+        const c = e as ContestEntry;
+        await executeWithLegacyFallback(
+          () => this.client.from('contests').upsert(this.toContestRow(c, true)),
+          () => this.client.from('contests').upsert(this.toContestRow(c, false))
+        );
         break;
       }
       case 'lab': {
@@ -431,35 +537,68 @@ export class SupabaseAdapter implements StorageAdapter {
         break;
       }
       case 'activityDay': {
-        const { error } = await this.client
-          .from('activity_days')
-          .upsert(this.toActivityDayRow(e as StudyLogEntry));
-        if (error) throw error;
+        const d = e as StudyLogEntry;
+        await executeWithLegacyFallback(
+          () => this.client.from('activity_days').upsert(this.toActivityDayRow(d, true)),
+          () => this.client.from('activity_days').upsert(this.toActivityDayRow(d, false))
+        );
         break;
       }
       case 'plan': {
         const pl = e as PlanState;
-        const { error } = await this.client.from('profiles').upsert({
-          id: this.userId,
-          plan: pl.plan,
-          plan_start: pl.startDate,
-          maintenance_mode: pl.maintenanceMode,
-        });
-        if (error) throw error;
+        await executeWithLegacyFallback(
+          () =>
+            this.client.from('profiles').upsert({
+              id: this.userId,
+              plan: pl.plan,
+              plan_start: pl.startDate,
+              maintenance_mode: pl.maintenanceMode,
+              maintenance_paused_days: pl.maintenancePausedDays,
+              daily_tasks_done: pl.dailyTasksDone,
+            }),
+          () =>
+            this.client.from('profiles').upsert({
+              id: this.userId,
+              plan: pl.plan,
+              plan_start: pl.startDate,
+              maintenance_mode: pl.maintenanceMode,
+            })
+        );
         break;
       }
       case 'profile': {
         const pf = e as ProfileMeta;
-        const { error } = await this.client.from('profiles').upsert({
-          id: this.userId,
-          username: pf.username || null,
-          lc_username: pf.lcUsername,
-          cf_handle: pf.cfHandle,
-          lc_total_solved: pf.lcTotalSolved,
-          lc_contests_count: pf.lcContestsCount,
-          cf_rating: pf.cfRating,
-        });
-        if (error) throw error;
+        await executeWithLegacyFallback(
+          () =>
+            this.client.from('profiles').upsert({
+              id: this.userId,
+              username: pf.username || null,
+              lc_username: pf.lcUsername,
+              cf_handle: pf.cfHandle,
+              lc_total_solved: pf.lcTotalSolved,
+              lc_easy_solved: pf.lcEasySolved ?? 0,
+              lc_medium_solved: pf.lcMediumSolved ?? 0,
+              lc_hard_solved: pf.lcHardSolved ?? 0,
+              lc_contests_count: pf.lcContestsCount,
+              lc_rating: pf.lcRating ?? 0,
+              cf_rating: pf.cfRating,
+              cf_max_rating: pf.cfMaxRating ?? 0,
+              cf_rank: pf.cfRank ?? null,
+              last_synced_at: pf.lastSyncedAt ?? null,
+              last_lc_synced_at: pf.lastLcSyncedAt ?? null,
+              last_cf_synced_at: pf.lastCfSyncedAt ?? null,
+            }),
+          () =>
+            this.client.from('profiles').upsert({
+              id: this.userId,
+              username: pf.username || null,
+              lc_username: pf.lcUsername,
+              cf_handle: pf.cfHandle,
+              lc_total_solved: pf.lcTotalSolved,
+              lc_contests_count: pf.lcContestsCount,
+              cf_rating: pf.cfRating,
+            })
+        );
         break;
       }
     }
@@ -511,51 +650,95 @@ export class SupabaseAdapter implements StorageAdapter {
     );
     const activityRows = Object.values(next.activityDays).map((d) => this.toActivityDayRow(d));
 
-    const ops: Array<PromiseLike<{ error: unknown }>> = [
-      this.client.from('profiles').upsert({
-        id: this.userId,
-        plan: next.plan.plan,
-        plan_start: next.plan.startDate,
-        maintenance_mode: next.plan.maintenanceMode,
-        username: next.profile.username || null,
-        lc_username: next.profile.lcUsername,
-        cf_handle: next.profile.cfHandle,
-        lc_total_solved: next.profile.lcTotalSolved,
-        lc_contests_count: next.profile.lcContestsCount,
-        cf_rating: next.profile.cfRating,
-        settings: next.settings,
-      }),
+    const ops: Array<PromiseLike<void>> = [
+      executeWithLegacyFallback(
+        () =>
+          this.client.from('profiles').upsert({
+            id: this.userId,
+            plan: next.plan.plan,
+            plan_start: next.plan.startDate,
+            maintenance_mode: next.plan.maintenanceMode,
+            maintenance_paused_days: next.plan.maintenancePausedDays,
+            daily_tasks_done: next.plan.dailyTasksDone,
+            username: next.profile.username || null,
+            lc_username: next.profile.lcUsername,
+            cf_handle: next.profile.cfHandle,
+            lc_total_solved: next.profile.lcTotalSolved,
+            lc_easy_solved: next.profile.lcEasySolved ?? 0,
+            lc_medium_solved: next.profile.lcMediumSolved ?? 0,
+            lc_hard_solved: next.profile.lcHardSolved ?? 0,
+            lc_contests_count: next.profile.lcContestsCount,
+            lc_rating: next.profile.lcRating ?? 0,
+            cf_rating: next.profile.cfRating,
+            cf_max_rating: next.profile.cfMaxRating ?? 0,
+            cf_rank: next.profile.cfRank ?? null,
+            last_synced_at: next.profile.lastSyncedAt ?? null,
+            last_lc_synced_at: next.profile.lastLcSyncedAt ?? null,
+            last_cf_synced_at: next.profile.lastCfSyncedAt ?? null,
+            unlocked_achievements: next.unlockedAchievements,
+            settings: next.settings,
+          }),
+        () =>
+          this.client.from('profiles').upsert({
+            id: this.userId,
+            plan: next.plan.plan,
+            plan_start: next.plan.startDate,
+            maintenance_mode: next.plan.maintenanceMode,
+            username: next.profile.username || null,
+            lc_username: next.profile.lcUsername,
+            cf_handle: next.profile.cfHandle,
+            lc_total_solved: next.profile.lcTotalSolved,
+            lc_contests_count: next.profile.lcContestsCount,
+            cf_rating: next.profile.cfRating,
+            settings: next.settings,
+          })
+      ),
     ];
 
+    const throwOnError = async (p: PromiseLike<{ error: unknown }>) => {
+      const { error } = await p;
+      if (error) throw error;
+    };
+
     if (noteRows.length > 0) {
-      ops.push(this.client.from('problem_notes').upsert(noteRows));
+      ops.push(throwOnError(this.client.from('problem_notes').upsert(noteRows)));
     }
     if (contestRows.length > 0) {
-      ops.push(this.client.from('contests').upsert(contestRows));
+      ops.push(
+        executeWithLegacyFallback(
+          () => this.client.from('contests').upsert(contestRows),
+          () =>
+            this.client
+              .from('contests')
+              .upsert(next.contests.map((c) => this.toContestRow(c, false)))
+        )
+      );
     }
     if (labRows.length > 0) {
-      ops.push(this.client.from('lab_progress').upsert(labRows));
+      ops.push(throwOnError(this.client.from('lab_progress').upsert(labRows)));
     }
     if (assessRows.length > 0) {
-      ops.push(this.client.from('assessment_results').upsert(assessRows));
+      ops.push(throwOnError(this.client.from('assessment_results').upsert(assessRows)));
     }
     if (mockRows.length > 0) {
-      ops.push(this.client.from('mock_interviews').upsert(mockRows));
+      ops.push(throwOnError(this.client.from('mock_interviews').upsert(mockRows)));
     }
     if (checklistRows.length > 0) {
-      ops.push(this.client.from('checklist_overrides').upsert(checklistRows));
+      ops.push(throwOnError(this.client.from('checklist_overrides').upsert(checklistRows)));
     }
     if (activityRows.length > 0) {
-      ops.push(this.client.from('activity_days').upsert(activityRows));
+      ops.push(
+        executeWithLegacyFallback(
+          () => this.client.from('activity_days').upsert(activityRows),
+          () =>
+            this.client
+              .from('activity_days')
+              .upsert(Object.values(next.activityDays).map((d) => this.toActivityDayRow(d, false)))
+        )
+      );
     }
 
-    const [, results] = await Promise.all([
-      this.saveMany(Object.values(next.progress)),
-      Promise.all(ops),
-    ]);
-    for (const res of results) {
-      if (res.error) throw res.error;
-    }
+    await Promise.all([this.saveMany(Object.values(next.progress)), Promise.all(ops)]);
     return next;
   }
 

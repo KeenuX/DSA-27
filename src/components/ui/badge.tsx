@@ -21,7 +21,7 @@ const badgeVariants = cva(
         optional:
           'border-zinc-900/25 bg-transparent text-zinc-600 dark:border-white/20 dark:text-zinc-400',
         accent:
-          'border-[#ffa116]/70 bg-[#ffa116]/15 text-[#9c5d00] dark:border-[#ffa116]/60 dark:bg-[#ffa116]/16 dark:text-[#ffa116]',
+          'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]',
       },
     },
     defaultVariants: {

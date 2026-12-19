@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getSafeReturnPath, shouldShowOnboarding } from '@/lib/auth/onboarding';
 import { getSupabaseClient } from '@/lib/storage/supabase';
 
 export default function AuthCallbackPage() {
@@ -78,10 +79,6 @@ export default function AuthCallbackPage() {
       }
 
       const explicitNext = rawNext ?? storedNext;
-      const safeNext =
-        explicitNext && explicitNext.startsWith('/') && !explicitNext.startsWith('//')
-          ? explicitNext
-          : null;
 
       // Confirm session exists before redirecting
       const { data: sessionData } = await sb.auth.getSession();
@@ -94,25 +91,12 @@ export default function AuthCallbackPage() {
         return;
       }
 
-      let target = safeNext ?? '/dashboard';
-      // Only check onboarding status when coming from /signup or an email confirmation link
-      // (Never override an explicit return page saved before clicking Log In)
-      if (!safeNext || safeNext === '/onboarding') {
-        try {
-          const { data: profileRow } = await sb
-            .from('profiles')
-            .select('username')
-            .eq('id', session.user.id)
-            .maybeSingle();
-          if (profileRow?.username) {
-            target = '/dashboard';
-          } else {
-            target = '/onboarding';
-          }
-        } catch {
-          // Keep safeNext or fall back to dashboard
-        }
-      }
+      // Always send new users without a username through /onboarding,
+      // regardless of whether they clicked Google/email from /signup or /login.
+      const needsOnboarding = await shouldShowOnboarding(sb, session.user.id);
+      const target = needsOnboarding
+        ? '/onboarding'
+        : getSafeReturnPath(explicitNext, '/dashboard');
 
       if (active) {
         setStatus('success');

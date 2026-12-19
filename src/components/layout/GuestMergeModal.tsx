@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { downloadTextFile } from '@/lib/utils';
 import { useTrackerStore } from '@/store/useTrackerStore';
 
 export function GuestMergeModal() {
+  const pathname = usePathname();
   const { pendingGuestMerge, resolveGuestMerge } = useTrackerStore(
     useShallow((s) => ({
       pendingGuestMerge: s.pendingGuestMerge,
@@ -18,7 +20,7 @@ export function GuestMergeModal() {
   );
   const [busy, setBusy] = React.useState(false);
 
-  if (!pendingGuestMerge) return null;
+  if (!pendingGuestMerge || pathname === '/onboarding') return null;
 
   const solvedCount = Object.values(pendingGuestMerge.guestState.progress).filter(
     (p) => p.status === 'solved' || p.status === 'solved_hint'

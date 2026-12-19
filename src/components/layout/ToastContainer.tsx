@@ -26,7 +26,7 @@ export function ToastContainer() {
           key={toast.id}
           className={cn(
             'apple-glass-overlay flex items-start gap-3 rounded-[8px] border p-3.5',
-            toast.variant === 'warning' && 'border-[#ffa116]/40',
+            toast.variant === 'warning' && 'border-[var(--accent-border)]',
             toast.variant === 'success' && 'border-[#00b8a3]/40',
             toast.variant === 'destructive' && 'border-[#ff375f]/40'
           )}
@@ -34,9 +34,9 @@ export function ToastContainer() {
           {toast.variant === 'success' ? (
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00b8a3]" />
           ) : toast.variant === 'warning' || toast.variant === 'destructive' ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#ffa116]" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
           ) : (
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#ffa116]" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{toast.title}</p>
@@ -52,7 +52,7 @@ export function ToastContainer() {
                   toast.undoAction?.();
                   dismissToast(toast.id);
                 }}
-                className="mt-1.5 text-xs font-semibold text-[#c97800] hover:underline dark:text-[#ffa116]"
+                className="mt-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
               >
                 Undo
               </button>

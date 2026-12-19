@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { AppLogo } from '@/components/ui/logo';
 import { UI_STRINGS } from '@/data/i18n';
+import { getSafeReturnPath, shouldShowOnboarding } from '@/lib/auth/onboarding';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/storage/supabase';
 
 const loginSchema = z.object({
@@ -39,18 +40,19 @@ export default function LoginPage() {
     if (!sb) return;
     setPending(true);
     try {
-      const { error: authErr } = await sb.auth.signInWithPassword(parsed.data);
+      const { data, error: authErr } = await sb.auth.signInWithPassword(parsed.data);
       if (authErr) throw authErr;
-      let returnTo = '/dashboard';
+      if (data.user && (await shouldShowOnboarding(sb, data.user.id))) {
+        router.replace('/onboarding');
+        return;
+      }
+      let saved: string | null = null;
       try {
-        const saved = sessionStorage.getItem('dsa27:return-to');
-        if (saved && saved.startsWith('/') && !saved.startsWith('//')) {
-          returnTo = saved;
-        }
+        saved = sessionStorage.getItem('dsa27:return-to');
       } catch {
         // Ignore storage errors
       }
-      router.push(returnTo);
+      router.push(getSafeReturnPath(saved, '/dashboard'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed');
     } finally {
@@ -65,8 +67,7 @@ export default function LoginPage() {
     try {
       try {
         const saved = sessionStorage.getItem('dsa27:return-to');
-        const next = saved && saved.startsWith('/') && !saved.startsWith('//') ? saved : '/dashboard';
-        sessionStorage.setItem('dsa27:post-auth-next', next);
+        sessionStorage.setItem('dsa27:post-auth-next', getSafeReturnPath(saved, '/dashboard'));
       } catch {
         // Ignore storage errors
       }

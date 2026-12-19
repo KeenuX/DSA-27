@@ -661,6 +661,10 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
     set({ state: nextState });
     void activeAdapter?.saveProblem(updated);
     void activeAdapter?.saveEntity('activityDay', activity);
+    const latestReviewEvent = updated.review.history[updated.review.history.length - 1];
+    if (latestReviewEvent) {
+      void activeAdapter?.saveReviewEvent(problemId, latestReviewEvent);
+    }
     notifyOtherTabs();
   },
 

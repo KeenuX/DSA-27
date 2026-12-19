@@ -44,8 +44,8 @@ export function AppSelect<T extends string = string>({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           compactChevron
-            ? 'inline-flex h-6 w-5 items-center justify-center rounded-[5px] text-zinc-400 transition-colors hover:bg-zinc-900/10 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffa116] dark:hover:bg-white/10 dark:hover:text-zinc-100 cursor-pointer'
-            : 'inline-flex h-9 w-full items-center justify-between gap-2 rounded-[7px] border border-zinc-900/22 bg-white/90 px-3 font-mono text-[11px] font-medium text-zinc-950 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffa116] data-[state=open]:border-[#ffa116] dark:border-white/18 dark:bg-white/5 dark:text-zinc-100 dark:hover:bg-white/10 cursor-pointer',
+            ? 'inline-flex h-6 w-5 items-center justify-center rounded-[5px] text-zinc-400 transition-colors hover:bg-zinc-900/10 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] dark:hover:bg-white/10 dark:hover:text-zinc-100 cursor-pointer'
+            : 'inline-flex h-9 w-full items-center justify-between gap-2 rounded-[7px] border border-zinc-900/22 bg-white/90 px-3 font-mono text-[11px] font-medium text-zinc-950 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] data-[state=open]:border-[var(--accent)] dark:border-white/18 dark:bg-white/5 dark:text-zinc-100 dark:hover:bg-white/10 cursor-pointer',
           className
         )}
       >
@@ -79,7 +79,7 @@ export function AppSelect<T extends string = string>({
               <SelectPrimitive.Item
                 key={opt.value}
                 value={opt.value}
-                className="relative flex w-full cursor-pointer select-none items-center justify-between gap-3 rounded-[5px] px-2.5 py-1.5 font-mono text-[11px] font-medium text-zinc-800 outline-none transition-colors data-[highlighted]:bg-[#ffa116] data-[highlighted]:text-zinc-950 data-[state=checked]:font-bold dark:text-zinc-200 dark:data-[highlighted]:bg-[#ffa116] dark:data-[highlighted]:text-zinc-950"
+                className="relative flex w-full cursor-pointer select-none items-center justify-between gap-3 rounded-[5px] px-2.5 py-1.5 font-mono text-[11px] font-medium text-zinc-800 outline-none transition-colors data-[highlighted]:bg-[var(--accent)] data-[highlighted]:text-[var(--accent-fg)] data-[state=checked]:font-bold dark:text-zinc-200 dark:data-[highlighted]:bg-[var(--accent)] dark:data-[highlighted]:text-[var(--accent-fg)]"
               >
                 <SelectPrimitive.ItemText>{opt.label}</SelectPrimitive.ItemText>
                 <SelectPrimitive.ItemIndicator>

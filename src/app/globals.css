@@ -38,6 +38,19 @@
   --muted: rgba(0, 0, 0, 0.04);
   --muted-foreground: #52525b;
   --border: rgba(14, 14, 16, 0.16);
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-top: rgba(255, 255, 255, 0.98);
+  --glass-bottom: rgba(248, 247, 244, 0.92);
+  --glass-bar: rgba(244, 243, 239, 0.86);
+  --glass-overlay: rgba(255, 255, 255, 0.88);
+  --grid-line: rgba(14, 14, 16, 0.055);
+  --accent: #ffa116;
+  --accent-fg: #0e0e10;
+  --accent-text: #a86400;
+  --accent-soft: rgba(255, 161, 22, 0.12);
+  --accent-border: rgba(255, 161, 22, 0.42);
+  --accent-glow: rgba(255, 161, 22, 0.72);
+  --avatar-ring: rgba(245, 208, 138, 0.65);
   --lc-amber: #ffa116;
   --lc-easy: #00b8a3;
   --lc-medium: #ffa116;
@@ -55,6 +68,142 @@
   --muted: rgba(255, 255, 255, 0.05);
   --muted-foreground: #a1a1aa;
   --border: rgba(255, 255, 255, 0.16);
+  --glass-bg: rgba(22, 22, 25, 0.94);
+  --glass-top: rgba(255, 255, 255, 0.06);
+  --glass-bottom: rgba(255, 255, 255, 0.015);
+  --glass-bar: rgba(14, 14, 16, 0.86);
+  --glass-overlay: rgba(18, 18, 21, 0.88);
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --accent: #ffa116;
+  --accent-fg: #0e0e10;
+  --accent-text: #ffa116;
+  --accent-soft: rgba(255, 161, 22, 0.14);
+  --accent-border: rgba(255, 161, 22, 0.45);
+  --accent-glow: rgba(255, 161, 22, 0.72);
+  --avatar-ring: rgba(245, 227, 179, 0.5);
+}
+
+/* Pine Sage — botanical green & obsidian graphite */
+:root[data-accent='sage'] {
+  --background: #f1f4f1;
+  --foreground: #0e1411;
+  --card: #ffffff;
+  --card-foreground: #0e1411;
+  --glass-bg: rgba(252, 253, 252, 0.94);
+  --glass-top: rgba(255, 255, 255, 0.98);
+  --glass-bottom: rgba(242, 246, 242, 0.92);
+  --glass-bar: rgba(241, 244, 241, 0.88);
+  --glass-overlay: rgba(252, 254, 252, 0.9);
+  --grid-line: rgba(16, 40, 28, 0.06);
+  --accent: #2b6f50;
+  --accent-fg: #f7fbf8;
+  --accent-text: #225a40;
+  --accent-soft: rgba(43, 111, 80, 0.11);
+  --accent-border: rgba(43, 111, 80, 0.36);
+  --accent-glow: rgba(43, 111, 80, 0.55);
+  --avatar-ring: rgba(43, 111, 80, 0.48);
+}
+
+.dark[data-accent='sage'] {
+  --background: #0c110f;
+  --foreground: #edf2ee;
+  --card: #141a17;
+  --card-foreground: #edf2ee;
+  --glass-bg: rgba(20, 26, 23, 0.94);
+  --glass-top: rgba(130, 200, 165, 0.065);
+  --glass-bottom: rgba(255, 255, 255, 0.012);
+  --glass-bar: rgba(12, 17, 15, 0.88);
+  --glass-overlay: rgba(16, 22, 19, 0.9);
+  --grid-line: rgba(160, 215, 185, 0.048);
+  --accent: #52b788;
+  --accent-fg: #0b140f;
+  --accent-text: #74c69d;
+  --accent-soft: rgba(82, 183, 136, 0.14);
+  --accent-border: rgba(82, 183, 136, 0.42);
+  --accent-glow: rgba(82, 183, 136, 0.65);
+  --avatar-ring: rgba(116, 198, 157, 0.45);
+}
+
+/* Blueprint — drafting fountain-pen cobalt & slate */
+:root[data-accent='cobalt'] {
+  --background: #f1f4f8;
+  --foreground: #0d1320;
+  --card: #ffffff;
+  --card-foreground: #0d1320;
+  --glass-bg: rgba(252, 253, 255, 0.94);
+  --glass-top: rgba(255, 255, 255, 0.98);
+  --glass-bottom: rgba(242, 246, 251, 0.92);
+  --glass-bar: rgba(241, 244, 248, 0.88);
+  --glass-overlay: rgba(252, 253, 255, 0.9);
+  --grid-line: rgba(22, 48, 96, 0.06);
+  --accent: #2553a8;
+  --accent-fg: #f8fbff;
+  --accent-text: #1e458c;
+  --accent-soft: rgba(37, 83, 168, 0.1);
+  --accent-border: rgba(37, 83, 168, 0.34);
+  --accent-glow: rgba(37, 83, 168, 0.52);
+  --avatar-ring: rgba(37, 83, 168, 0.45);
+}
+
+.dark[data-accent='cobalt'] {
+  --background: #0b0f16;
+  --foreground: #edf2f8;
+  --card: #131924;
+  --card-foreground: #edf2f8;
+  --glass-bg: rgba(19, 25, 36, 0.94);
+  --glass-top: rgba(130, 175, 255, 0.07);
+  --glass-bottom: rgba(255, 255, 255, 0.012);
+  --glass-bar: rgba(11, 15, 22, 0.88);
+  --glass-overlay: rgba(15, 21, 31, 0.9);
+  --grid-line: rgba(150, 190, 255, 0.048);
+  --accent: #6b9df2;
+  --accent-fg: #0a101b;
+  --accent-text: #8bb4f8;
+  --accent-soft: rgba(107, 157, 242, 0.14);
+  --accent-border: rgba(107, 157, 242, 0.42);
+  --accent-glow: rgba(107, 157, 242, 0.65);
+  --avatar-ring: rgba(139, 180, 248, 0.45);
+}
+
+/* Terracotta — warm kiln clay & espresso charcoal */
+:root[data-accent='terracotta'] {
+  --background: #f6f1eb;
+  --foreground: #171210;
+  --card: #fffdfb;
+  --card-foreground: #171210;
+  --glass-bg: rgba(255, 253, 250, 0.94);
+  --glass-top: rgba(255, 255, 255, 0.98);
+  --glass-bottom: rgba(248, 242, 236, 0.92);
+  --glass-bar: rgba(246, 241, 235, 0.88);
+  --glass-overlay: rgba(255, 253, 250, 0.9);
+  --grid-line: rgba(72, 42, 28, 0.058);
+  --accent: #b34f30;
+  --accent-fg: #fffaf7;
+  --accent-text: #963f24;
+  --accent-soft: rgba(179, 79, 48, 0.1);
+  --accent-border: rgba(179, 79, 48, 0.35);
+  --accent-glow: rgba(179, 79, 48, 0.52);
+  --avatar-ring: rgba(179, 79, 48, 0.44);
+}
+
+.dark[data-accent='terracotta'] {
+  --background: #120e0c;
+  --foreground: #f4eee9;
+  --card: #1b1513;
+  --card-foreground: #f4eee9;
+  --glass-bg: rgba(27, 21, 19, 0.94);
+  --glass-top: rgba(235, 165, 135, 0.068);
+  --glass-bottom: rgba(255, 255, 255, 0.012);
+  --glass-bar: rgba(18, 14, 12, 0.88);
+  --glass-overlay: rgba(23, 18, 16, 0.9);
+  --grid-line: rgba(235, 190, 165, 0.045);
+  --accent: #d97757;
+  --accent-fg: #140d0a;
+  --accent-text: #e69579;
+  --accent-soft: rgba(217, 119, 87, 0.14);
+  --accent-border: rgba(217, 119, 87, 0.42);
+  --accent-glow: rgba(217, 119, 87, 0.65);
+  --avatar-ring: rgba(230, 165, 140, 0.46);
 }
 
 html,
@@ -84,11 +233,11 @@ pre,
      Zero backdrop-filter readback on scrolling cards -> silky 6.9ms frame budget.
      Optical glass feel comes from crisp vertical specular gradient + inner rim + sharp offset shadow. */
   .apple-glass {
-    background-color: rgba(255, 255, 255, 0.94);
+    background-color: var(--glass-bg);
     background-image: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.98) 0%,
-      rgba(248, 247, 244, 0.92) 100%
+      var(--glass-top) 0%,
+      var(--glass-bottom) 100%
     );
     border-color: rgba(14, 14, 16, 0.18);
     box-shadow:
@@ -97,11 +246,11 @@ pre,
   }
 
   .dark .apple-glass {
-    background-color: rgba(22, 22, 25, 0.94);
+    background-color: var(--glass-bg);
     background-image: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0.015) 100%
+      var(--glass-top) 0%,
+      var(--glass-bottom) 100%
     );
     border-color: rgba(255, 255, 255, 0.16);
     box-shadow:
@@ -112,11 +261,11 @@ pre,
   /* Hardware-accelerated frosted glass strictly for floating overlays (modals, drawers, dropdowns, toasts).
      No SVG feTurbulence displacement filter (which drops Chromium to ~20fps). */
   .apple-glass-overlay {
-    background-color: rgba(255, 255, 255, 0.88);
+    background-color: var(--glass-overlay);
     background-image: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.92) 0%,
-      rgba(248, 247, 244, 0.84) 100%
+      var(--glass-top) 0%,
+      var(--glass-bottom) 100%
     );
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
@@ -127,11 +276,11 @@ pre,
   }
 
   .dark .apple-glass-overlay {
-    background-color: rgba(18, 18, 21, 0.88);
+    background-color: var(--glass-overlay);
     background-image: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.09) 0%,
-      rgba(255, 255, 255, 0.025) 100%
+      var(--glass-top) 0%,
+      var(--glass-bottom) 100%
     );
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
@@ -143,7 +292,7 @@ pre,
 
   /* Lightweight sticky navbar / footer / mobile bar on its own composited layer */
   .apple-glass-bar {
-    background-color: rgba(244, 243, 239, 0.86);
+    background-color: var(--glass-bar);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     transform: translateZ(0);
@@ -151,7 +300,7 @@ pre,
   }
 
   .dark .apple-glass-bar {
-    background-color: rgba(14, 14, 16, 0.86);
+    background-color: var(--glass-bar);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     transform: translateZ(0);
@@ -161,8 +310,8 @@ pre,
   /* Cached GPU layer for architectural drafting grid backdrop */
   .lg-ambient-bg {
     background-image:
-      linear-gradient(to right, rgba(14, 14, 16, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(14, 14, 16, 0.055) 1px, transparent 1px);
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 48px 48px;
     transform: translateZ(0);
     contain: strict;
@@ -170,8 +319,8 @@ pre,
 
   .dark .lg-ambient-bg {
     background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 48px 48px;
     transform: translateZ(0);
     contain: strict;
@@ -454,8 +603,20 @@ pre,
 
 /* Sharp brutalist focus ring */
 :focus-visible {
-  outline: 2px solid #ffa116;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Hide ugly native OS number spin buttons (replaced with custom themed CSS steppers in Input) */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 @media (prefers-reduced-motion: reduce) {

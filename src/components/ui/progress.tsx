@@ -27,7 +27,7 @@ export function ProgressBar({
     >
       <div
         className={cn(
-          'h-full bg-[#ffa116] transition-[width] duration-200',
+          'h-full bg-[var(--accent)] transition-[width] duration-200',
           clamped === 100 && 'bg-[#00b8a3]',
           barClassName
         )}
@@ -70,7 +70,7 @@ export function ProgressRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={clamped === 100 ? '#00b8a3' : '#ffa116'}
+          stroke={clamped === 100 ? '#00b8a3' : 'var(--accent)'}
           strokeWidth={strokeWidth}
           strokeDasharray={circ}
           strokeDashoffset={offset}

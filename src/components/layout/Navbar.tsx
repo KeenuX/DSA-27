@@ -93,7 +93,7 @@ export function Navbar() {
                 className={cn(
                   'relative flex items-center gap-1.5 rounded-[5px] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors',
                   active
-                    ? 'bg-zinc-950 text-[#ffa116] dark:bg-[#ffa116] dark:text-zinc-950'
+                    ? 'bg-zinc-950 text-[var(--accent)] dark:bg-[var(--accent)] dark:text-[var(--accent-fg)]'
                     : 'text-zinc-600 hover:bg-zinc-900/8 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/8 dark:hover:text-zinc-50'
                 )}
               >
@@ -103,8 +103,8 @@ export function Navbar() {
                     className={cn(
                       'inline-flex h-4 min-w-4 items-center justify-center rounded-[5px] px-1 font-mono text-[9px] font-bold',
                       active
-                        ? 'bg-[#ffa116] text-zinc-950 dark:bg-zinc-950 dark:text-[#ffa116]'
-                        : 'bg-[#ffa116] text-zinc-950'
+                        ? 'bg-[var(--accent)] text-[var(--accent-fg)] dark:bg-[var(--accent-fg)] dark:text-[var(--accent)]'
+                        : 'bg-[var(--accent)] text-[var(--accent-fg)]'
                     )}
                   >
                     {dueCount}
@@ -158,7 +158,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-zinc-950 bg-[#ffa116] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-950 shadow-[2px_2px_0_0_#0e0e10] hover:-translate-x-[1px] hover:-translate-y-[1px] dark:border-[#ffa116]"
+              className="inline-flex items-center gap-1.5 rounded-[5px] border border-zinc-950 bg-[var(--accent)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-fg)] shadow-[2px_2px_0_0_#0e0e10] hover:-translate-x-[1px] hover:-translate-y-[1px] dark:border-[var(--accent)]"
             >
               <LogIn className="h-3 w-3" />
               <span>Sign in</span>
@@ -199,13 +199,13 @@ export function Navbar() {
                   className={cn(
                     'flex items-center justify-between rounded-[5px] border px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider',
                     active
-                      ? 'border-zinc-950 bg-zinc-950 text-[#ffa116] dark:border-[#ffa116] dark:bg-[#ffa116] dark:text-zinc-950'
+                      ? 'border-zinc-950 bg-zinc-950 text-[var(--accent)] dark:border-[var(--accent)] dark:bg-[var(--accent)] dark:text-[var(--accent-fg)]'
                       : 'border-zinc-900/12 text-zinc-700 hover:bg-zinc-900/6 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/8'
                   )}
                 >
                   <span>{item.label}</span>
                   {item.href === '/revision' && dueCount > 0 && (
-                    <span className="rounded-[5px] bg-[#ffa116] px-1.5 py-0.5 text-[9px] font-bold text-zinc-950">
+                    <span className="rounded-[5px] bg-[var(--accent)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--accent-fg)]">
                       {dueCount}
                     </span>
                   )}

@@ -10,6 +10,7 @@ import type {
   MockInterview,
   ProblemNote,
   ProblemProgress,
+  ReviewHistoryEntry,
   StudyLogEntry,
   SyncStatus,
   UserSettings,
@@ -26,6 +27,7 @@ interface QueuedOp {
 
 type BatchContestAdapter = StorageAdapter & {
   saveContests?: (contests: ContestEntry[]) => Promise<void>;
+  saveReviewEvent?: (problemId: string, entry: ReviewHistoryEntry) => Promise<void>;
 };
 
 function getEntityCoalesceKey(kind: EntityKind, e: unknown): string {
@@ -379,6 +381,11 @@ export class SyncingAdapter implements StorageAdapter {
     this.enqueue(() => this.remote!.saveSettings(s), {
       coalesceKey: 'settings',
     });
+  }
+
+  async saveReviewEvent(problemId: string, entry: ReviewHistoryEntry): Promise<void> {
+    if (!this.remote?.saveReviewEvent) return;
+    this.enqueue(() => this.remote!.saveReviewEvent!(problemId, entry));
   }
 
   async saveEntity(kind: EntityKind, e: unknown): Promise<void> {

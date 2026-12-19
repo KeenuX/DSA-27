@@ -4,12 +4,14 @@ import * as React from 'react';
 import dynamic from 'next/dynamic';
 import {
   Calculator,
+  ExternalLink,
   Plus,
   Swords,
   Trash2,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { PlatformConnectorsCard } from '@/components/connectors/PlatformConnectorsCard';
+import { UpcomingContestsCard } from '@/components/contests/UpcomingContestsCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +21,7 @@ import { AppSelect } from '@/components/ui/select';
 import { UI_STRINGS } from '@/data/i18n';
 import { CF_PROBLEMS } from '@/data/problems';
 import { CF_RATING_LADDER, CONTEST_CONSTRAINT_RULES } from '@/data/reference';
+import { buildContestUrl } from '@/lib/links';
 import { toLocalDateString } from '@/lib/srs/scheduler';
 import { isSolvedStatus } from '@/lib/stats/progress';
 import { formatDisplayDate, getCfRatingStyle } from '@/lib/utils';
@@ -151,6 +154,9 @@ export default function ContestsPage() {
           <Badge variant="secondary">LC Contests: {Math.max(lcContestCount, profile.lcContestsCount)} / 20</Badge>
         </div>
       </div>
+
+      {/* Clean Upcoming Contests (CF + LC, cached 15m) */}
+      <UpcomingContestsCard />
 
       {/* Unified LeetCode + Codeforces Connectors */}
       <PlatformConnectorsCard />
@@ -361,7 +367,15 @@ export default function ContestsPage() {
                         <Badge variant="outline" className="capitalize">
                           {c.kind}
                         </Badge>
-                        <span className="font-semibold">{c.name}</span>
+                        <a
+                          href={buildContestUrl(c)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-zinc-950 transition-colors hover:text-[var(--accent-text)] hover:underline dark:text-zinc-50"
+                        >
+                          <span>{c.name}</span>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                        </a>
                       </div>
                       <div className="mt-1 text-xs text-zinc-500">
                         {formatDisplayDate(c.date, dateFormat)} · Solved: {c.solved}

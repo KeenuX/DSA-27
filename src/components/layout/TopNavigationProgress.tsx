@@ -112,7 +112,7 @@ export function TopNavigationProgress({
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[1.8px] bg-transparent no-print"
     >
       <div
-        className="h-full w-full origin-left bg-[#ffa116] shadow-[0_0_8px_rgba(255,161,22,0.8),0_0_3px_rgba(255,161,22,0.8)] transition-transform duration-100 ease-out will-change-transform"
+        className="h-full w-full origin-left bg-[var(--accent)] shadow-[0_0_8px_var(--accent-glow),0_0_3px_var(--accent-glow)] transition-transform duration-100 ease-out will-change-transform"
         style={{ transform: `scaleX(${progress / 100})` }}
       />
     </div>

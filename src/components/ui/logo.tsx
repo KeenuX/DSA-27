@@ -37,32 +37,32 @@ export function AppLogo({ className, size = 28 }: AppLogoProps) {
         strokeLinejoin="round"
       />
 
-      {/* Orange stepping path connectors */}
+      {/* Accent stepping path connectors */}
       <path
         d="M39 81V72L45 66H52"
-        stroke="#f97316"
+        stroke="var(--accent)"
         strokeWidth="4.8"
         strokeLinecap="butt"
         strokeLinejoin="miter"
       />
       <path
         d="M59 59V50L65 44H72"
-        stroke="#f97316"
+        stroke="var(--accent)"
         strokeWidth="4.8"
         strokeLinecap="butt"
         strokeLinejoin="miter"
       />
       <path
         d="M79 37V30"
-        stroke="#f97316"
+        stroke="var(--accent)"
         strokeWidth="4.8"
         strokeLinecap="butt"
       />
 
-      {/* Orange hollow roadmap nodes */}
-      <circle cx="39" cy="88" r="7" stroke="#f97316" strokeWidth="4.8" />
-      <circle cx="59" cy="66" r="7" stroke="#f97316" strokeWidth="4.8" />
-      <circle cx="79" cy="44" r="7" stroke="#f97316" strokeWidth="4.8" />
+      {/* Accent hollow roadmap nodes */}
+      <circle cx="39" cy="88" r="7" stroke="var(--accent)" strokeWidth="4.8" />
+      <circle cx="59" cy="66" r="7" stroke="var(--accent)" strokeWidth="4.8" />
+      <circle cx="79" cy="44" r="7" stroke="var(--accent)" strokeWidth="4.8" />
 
       {/* Teal hollow goal diamond */}
       <polygon

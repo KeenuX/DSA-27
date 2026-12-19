@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { AppLogo } from '@/components/ui/logo';
+import { clearOnboardingSkipped, markOnboardingSkipped } from '@/lib/auth/onboarding';
 import { getSupabaseClient } from '@/lib/storage/supabase';
 import { cn } from '@/lib/utils';
 import { useTrackerStore } from '@/store/useTrackerStore';
@@ -40,11 +41,11 @@ export default function OnboardingPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
-      setError('Please enter your name or display handle.');
+      setError('Please enter your username or display name.');
       return;
     }
     setError(null);
@@ -55,29 +56,46 @@ export default function OnboardingPage() {
       lcUsername: lcUsername.trim(),
       cfHandle: cfHandle.trim(),
     };
+
+    // Persist profile immediately to Supabase and surface conflicts (e.g. duplicate username)
+    const sb = getSupabaseClient();
+    if (sb) {
+      let userId = useTrackerStore.getState().authUser?.id ?? null;
+      if (!userId) {
+        try {
+          const { data } = await sb.auth.getSession();
+          userId = data.session?.user?.id ?? null;
+        } catch {
+          userId = null;
+        }
+      }
+      if (userId) {
+        const { error: upsertErr } = await sb.from('profiles').upsert({
+          id: userId,
+          username: cleanName,
+          lc_username: nextProfile.lcUsername,
+          cf_handle: nextProfile.cfHandle,
+          plan: selectedPlan,
+        });
+        if (upsertErr) {
+          setSaving(false);
+          if (upsertErr.code === '23505') {
+            setError('That username is already taken. Please choose another one.');
+          } else {
+            setError(upsertErr.message || 'Could not save your profile. Please try again.');
+          }
+          return;
+        }
+        clearOnboardingSkipped(userId);
+      }
+    }
+
     updateProfile(nextProfile);
     updatePlan({ plan: selectedPlan });
     updateSettings({
       defaultPlatform: platformFocus,
       showOptional,
     });
-
-    // Persist profile immediately to Supabase (do not wait for the 2.5m batch queue)
-    const sb = getSupabaseClient();
-    const authUser = useTrackerStore.getState().authUser;
-    if (sb && authUser) {
-      try {
-        await sb.from('profiles').upsert({
-          id: authUser.id,
-          username: cleanName,
-          lc_username: nextProfile.lcUsername,
-          cf_handle: nextProfile.cfHandle,
-          plan: selectedPlan,
-        });
-      } catch {
-        // Non-blocking: local store & batch queue will retry
-      }
-    }
 
     const hasHandles = Boolean(lcUsername.trim() || cfHandle.trim());
     addToast({
@@ -93,7 +111,7 @@ export default function OnboardingPage() {
     } catch {
       // Ignore storage errors
     }
-    router.push('/dashboard');
+    router.replace('/dashboard');
   };
 
   return (
@@ -273,6 +291,8 @@ export default function OnboardingPage() {
               <Link
                 href="/dashboard"
                 onClick={() => {
+                  const uid = useTrackerStore.getState().authUser?.id;
+                  if (uid) markOnboardingSkipped(uid);
                   try {
                     sessionStorage.setItem('dsa27:start-tour', '1');
                   } catch {

@@ -65,6 +65,7 @@ const contestEntrySchema = z.object({
   rank: z.number().optional(),
   ratingBefore: z.number().optional(),
   ratingAfter: z.number().optional(),
+  url: z.string().optional(),
   upsolve: z.array(
     z.object({
       id: z.string(),
@@ -155,6 +156,7 @@ export const exportBundleSchema = z.object({
     }),
     settings: z.object({
       theme: z.enum(['system', 'light', 'dark']),
+      accentTheme: z.enum(['amber', 'sage', 'cobalt', 'terracotta']).optional(),
       defaultPlatform: z.enum(['both', 'lc', 'cf']),
       showOptional: z.boolean(),
       compactDensity: z.boolean(),

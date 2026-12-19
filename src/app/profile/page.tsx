@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { PlatformConnectorsCard } from '@/components/connectors/PlatformConnectorsCard';
+import { ThemePicker } from '@/components/profile/ThemePicker';
 import { LAUNCH_TOUR_EVENT } from '@/components/tour/ProductTour';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,12 +24,13 @@ import { SyncedCheckBadge } from '@/components/ui/synced-check';
 import { PROFILE_AVATARS } from '@/data/avatars';
 import { UI_STRINGS } from '@/data/i18n';
 import { PROBLEMS } from '@/data/problems';
+import { DEFAULT_ACCENT_THEME } from '@/data/themes';
 import { computeRoadmapStats } from '@/lib/stats/progress';
 import { exportBundleSchema } from '@/lib/storage/migrations';
-import { isSupabaseConfigured } from '@/lib/storage/supabase';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/storage/supabase';
 import { cn, downloadTextFile } from '@/lib/utils';
 import { useTrackerStore } from '@/store/useTrackerStore';
-import type { ExportBundle, PlanType, UserSettings } from '@/types';
+import type { AccentTheme, ExportBundle, PlanType, UserSettings } from '@/types';
 
 export default function ProfilePage() {
   const {
@@ -68,8 +70,12 @@ export default function ProfilePage() {
   const [editName, setEditName] = React.useState(profile.username);
   const [lcUsername, setLcUsername] = React.useState(profile.lcUsername);
   const [cfHandle, setCfHandle] = React.useState(profile.cfHandle);
+  const currentAccent: AccentTheme = settings.accentTheme ?? DEFAULT_ACCENT_THEME;
   const [editPlan, setEditPlan] = React.useState<PlanType>(plan.plan);
   const [editAvatar, setEditAvatar] = React.useState<string>(settings.avatar ?? '');
+  const [editAccent, setEditAccent] = React.useState<AccentTheme>(currentAccent);
+  const [editError, setEditError] = React.useState<string | null>(null);
+  const [editSaving, setEditSaving] = React.useState(false);
 
   const [importPreview, setImportPreview] = React.useState<{
     raw: string;
@@ -86,7 +92,27 @@ export default function ProfilePage() {
     setCfHandle(profile.cfHandle);
     setEditPlan(plan.plan);
     setEditAvatar(settings.avatar ?? '');
-  }, [profile, plan.plan, settings.avatar]);
+    setEditAccent(currentAccent);
+  }, [profile, plan.plan, settings.avatar, currentAccent]);
+
+  // Live-preview selected color theme while Edit Profile modal is open; revert on Cancel/Close
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (editOpen) {
+      document.documentElement.dataset.accent = editAccent;
+    } else {
+      document.documentElement.dataset.accent = currentAccent;
+    }
+  }, [editOpen, editAccent, currentAccent]);
+
+  React.useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined') {
+        document.documentElement.dataset.accent =
+          useTrackerStore.getState().state.settings.accentTheme ?? DEFAULT_ACCENT_THEME;
+      }
+    };
+  }, []);
 
   const cloudAvailable = isSupabaseConfigured();
   const stats = React.useMemo(() => computeRoadmapStats(progress), [progress]);
@@ -100,15 +126,39 @@ export default function ProfilePage() {
     .slice(0, 2)
     .toUpperCase();
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = editName.trim();
+    setEditError(null);
+
+    const sb = getSupabaseClient();
+    if (sb && authUser && cleanName !== profile.username.trim()) {
+      setEditSaving(true);
+      const { error: upsertErr } = await sb.from('profiles').upsert({
+        id: authUser.id,
+        username: cleanName || null,
+        lc_username: lcUsername.trim(),
+        cf_handle: cfHandle.trim(),
+        plan: editPlan,
+      });
+      setEditSaving(false);
+      if (upsertErr) {
+        if (upsertErr.code === '23505') {
+          setEditError('That username is already taken. Please choose another one.');
+        } else {
+          setEditError(upsertErr.message || 'Could not save profile changes.');
+        }
+        return;
+      }
+    }
+
     updateProfile({
-      username: editName.trim(),
+      username: cleanName,
       lcUsername: lcUsername.trim(),
       cfHandle: cfHandle.trim(),
     });
     updatePlan({ plan: editPlan });
-    updateSettings({ avatar: editAvatar || undefined });
+    updateSettings({ avatar: editAvatar || undefined, accentTheme: editAccent });
     setEditOpen(false);
     addToast({ title: 'Profile updated', variant: 'success' });
   };
@@ -198,7 +248,7 @@ export default function ProfilePage() {
           </span>
 
           <div className="relative z-10 flex items-center gap-4 min-w-0">
-            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-[#f5d08a]/65 bg-white font-mono text-2xl font-extrabold text-zinc-950 shadow-[2px_2px_0_0_rgba(14,14,16,0.16)] dark:bg-[#1e1e22] dark:text-zinc-50 dark:border-[#f5e3b3]/50 dark:shadow-[2px_2px_0_0_#000000]">
+            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-[var(--avatar-ring)] bg-white font-mono text-2xl font-extrabold text-zinc-950 shadow-[2px_2px_0_0_rgba(14,14,16,0.16)] dark:bg-[#1e1e22] dark:text-zinc-50 dark:shadow-[2px_2px_0_0_#000000]">
               {authUser && settings.avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -233,7 +283,7 @@ export default function ProfilePage() {
               {(profile.lcUsername || profile.cfHandle) && (
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {profile.lcUsername && (
-                    <span className="rounded-[5px] border border-[#ffa116]/35 bg-[#ffa116]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#b56b00] dark:text-[#ffa116]">
+                    <span className="rounded-[5px] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
                       LC · {profile.lcUsername}
                     </span>
                   )}
@@ -260,6 +310,8 @@ export default function ProfilePage() {
                     setCfHandle(profile.cfHandle);
                     setEditPlan(plan.plan);
                     setEditAvatar(settings.avatar ?? '');
+                    setEditAccent(currentAccent);
+                    setEditError(null);
                     setEditOpen(true);
                   }}
                 >
@@ -297,7 +349,7 @@ export default function ProfilePage() {
         {/* Integrated Read-Only Stats Strip */}
         <div className="grid grid-cols-2 divide-x divide-y divide-zinc-900/12 border-t border-zinc-900/12 bg-zinc-900/[0.03] sm:grid-cols-4 sm:divide-y-0 dark:divide-white/[0.08] dark:border-white/[0.1] dark:bg-black/25">
           {[
-            { label: 'Roadmap', value: `${stats.overall.solved}/${stats.overall.total}`, accent: 'text-[#ffa116]' },
+            { label: 'Roadmap', value: `${stats.overall.solved}/${stats.overall.total}`, accent: 'text-[var(--accent-text)]' },
             { label: 'LC Solved', value: String(profile.lcTotalSolved), accent: 'text-zinc-900 dark:text-zinc-100' },
             { label: 'LC Contests', value: String(profile.lcContestsCount), accent: 'text-zinc-900 dark:text-zinc-100' },
             { label: 'CF Rating', value: profile.cfRating ? String(profile.cfRating) : 'Unrated', accent: 'text-[#00b8a3]' },
@@ -337,7 +389,7 @@ export default function ProfilePage() {
             {tab === id && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-[2px] bg-[#ffa116]"
+                className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--accent)]"
               />
             )}
           </button>
@@ -352,7 +404,7 @@ export default function ProfilePage() {
           {/* Cloud Account Info */}
           <section className="apple-glass rounded-[8px] border p-5">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-zinc-900/12 bg-zinc-900/[0.04] text-[#ffa116] dark:border-white/12 dark:bg-white/[0.05]">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-zinc-900/12 bg-zinc-900/[0.04] text-[var(--accent)] dark:border-white/12 dark:bg-white/[0.05]">
                 <Cloud className="h-4 w-4" />
               </span>
               <div className="flex-1 space-y-2 text-sm">
@@ -377,7 +429,7 @@ export default function ProfilePage() {
                       className={cn(
                         'flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
                         clearLocalOnSignOut
-                          ? 'border-[#ffa116] bg-[#ffa116] text-zinc-950'
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
                           : 'border-zinc-400 dark:border-zinc-600'
                       )}
                     >
@@ -405,10 +457,20 @@ export default function ProfilePage() {
                 Replay Tour
               </Button>
             </div>
-            <div className="grid gap-4 p-5 sm:grid-cols-2 text-sm">
+            <div className="space-y-4 p-5 text-sm">
+              <div className="space-y-2">
+                <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  Color Theme
+                </span>
+                <ThemePicker
+                  value={currentAccent}
+                  onChange={(accentTheme) => updateSettings({ accentTheme })}
+                />
+              </div>
+              <div className="grid gap-4 border-t border-zinc-900/10 pt-4 sm:grid-cols-2 dark:border-white/[0.08]">
               <div className="space-y-1">
                 <label htmlFor="set-theme" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Theme
+                  Appearance
                 </label>
                 <AppSelect<UserSettings['theme']>
                   id="set-theme"
@@ -504,6 +566,7 @@ export default function ProfilePage() {
                 </span>
                 Compact problem row density
               </button>
+              </div>
             </div>
           </section>
 
@@ -573,7 +636,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setEditAvatar('')}
-                  className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 hover:text-[#ffa116] cursor-pointer"
+                  className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   Use initials
                 </button>
@@ -592,7 +655,7 @@ export default function ProfilePage() {
                     className={cn(
                       'doherty-press relative aspect-square overflow-hidden rounded-full border transition-all cursor-pointer',
                       selected
-                        ? 'border-[#ffa116] ring-2 ring-[#ffa116]/40 scale-105'
+                        ? 'border-[var(--accent)] ring-2 ring-[var(--accent-border)] scale-105'
                         : 'border-zinc-900/12 opacity-80 hover:opacity-100 hover:border-zinc-400/50 dark:border-white/12'
                     )}
                   >
@@ -608,6 +671,11 @@ export default function ProfilePage() {
                 );
               })}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-xs font-medium">Color Theme</span>
+            <ThemePicker value={editAccent} onChange={setEditAccent} compact />
           </div>
 
           <div className="space-y-1">
@@ -660,12 +728,19 @@ export default function ProfilePage() {
               ]}
             />
           </div>
+          {editError && <p className="text-xs font-medium text-[#ff375f]">{editError}</p>}
           <div className="flex justify-end gap-2 border-t border-zinc-900/12 pt-4 dark:border-white/12">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={editSaving}
+              onClick={() => setEditOpen(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" size="sm">
-              Save Changes
+            <Button type="submit" size="sm" disabled={editSaving}>
+              {editSaving ? 'Saving…' : 'Save Changes'}
             </Button>
           </div>
         </form>

@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input, Textarea } from '@/components/ui/input';
 import { syncCodeforcesHandle } from '@/lib/cf/api';
 import { parseLeetCodeBulkInput, syncLeetCodeUsername } from '@/lib/connectors/leetcode';
+import { buildContestUrl } from '@/lib/links';
 import { formatDisplayDate, getCfRankTitle } from '@/lib/utils';
 import { useTrackerStore } from '@/store/useTrackerStore';
 import type { ContestEntry } from '@/types';
@@ -95,6 +96,7 @@ export function PlatformConnectorsCard() {
           solved: rc.solved,
           rank: rc.rank,
           ratingAfter: rc.rating,
+          url: buildContestUrl({ id: `lc-rc-${idx}`, platform: 'lc', name: rc.title }),
           upsolve: [],
           notes: 'Imported from LeetCode public connector',
           updatedAt: nowIso,
@@ -158,6 +160,7 @@ export function PlatformConnectorsCard() {
           rank: rc.rank,
           ratingBefore: rc.oldRating,
           ratingAfter: rc.newRating,
+          url: `https://codeforces.com/contest/${rc.contestId}`,
           upsolve: [],
           notes: 'Imported from Codeforces public connector',
           updatedAt: nowIso,
@@ -244,7 +247,7 @@ export function PlatformConnectorsCard() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Link2 className="h-4 w-4 text-[#ffa116]" />
+              <Link2 className="h-4 w-4 text-[var(--accent)]" />
               Platform Connectors
             </CardTitle>
             <CardDescription>
@@ -272,7 +275,7 @@ export function PlatformConnectorsCard() {
         <div className="rounded-xl border border-zinc-200/80 bg-white/50 p-4 space-y-3 dark:border-white/10 dark:bg-white/4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#ffa116]/15 text-xs font-extrabold text-[#b56b00] dark:text-[#ffa116]">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--accent-soft)] text-xs font-extrabold text-[var(--accent-text)]">
                 LC
               </span>
               <span className="font-semibold text-sm">LeetCode Connector</span>
@@ -329,7 +332,7 @@ export function PlatformConnectorsCard() {
                 href={`https://leetcode.com/u/${encodeURIComponent(profile.lcUsername)}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-auto inline-flex items-center gap-1 text-[#c97800] hover:underline dark:text-[#ffa116]"
+                className="ml-auto inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline"
               >
                 Profile <ExternalLink className="h-3 w-3" />
               </a>
@@ -344,7 +347,7 @@ export function PlatformConnectorsCard() {
           <button
             type="button"
             onClick={() => setBulkOpen((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#c97800] hover:underline dark:text-[#ffa116]"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
           >
             {bulkOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             Import older LeetCode solves
