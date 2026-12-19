@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,14 @@ const signupBodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, {
+    namespace: 'auth:signup',
+    limit: 8,
+    windowMs: 15 * 60 * 1000,
+    message: 'Too many signup attempts from this network. Please wait a few minutes and try again.',
+  });
+  if (limited) return limited;
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

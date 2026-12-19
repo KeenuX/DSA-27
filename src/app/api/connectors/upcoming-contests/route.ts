@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -114,7 +115,15 @@ async function fetchLeetCodeUpcoming(): Promise<UpcomingContestItem[]> {
     }));
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = enforceRateLimit(req, {
+    namespace: 'connector:upcoming-contests',
+    limit: 30,
+    windowMs: 60 * 1000,
+    message: 'Too many contest refresh requests. Please wait a moment and try again.',
+  });
+  if (limited) return limited;
+
   if (cachedPayload && Date.now() - cachedPayload.at < CACHE_TTL_MS) {
     return NextResponse.json(cachedPayload.data, { headers: PUBLIC_CACHE_HEADERS });
   }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CF_PROBLEMS } from '@/data/problems';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +68,14 @@ async function throttledCfFetch<T>(url: string): Promise<T> {
 }
 
 export async function GET(req: NextRequest) {
+  const limited = enforceRateLimit(req, {
+    namespace: 'connector:codeforces',
+    limit: 15,
+    windowMs: 60 * 1000,
+    message: 'Too many Codeforces sync requests. Please wait a minute and try again.',
+  });
+  if (limited) return limited;
+
   const handle = req.nextUrl.searchParams.get('handle')?.trim();
   if (!handle || !HANDLE_RE.test(handle)) {
     return NextResponse.json(

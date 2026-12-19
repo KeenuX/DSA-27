@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { LC_PROBLEMS } from '@/data/problems';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +86,14 @@ const SLUG_TO_PROBLEM_ID = new Map<string, string>(
 );
 
 export async function GET(req: NextRequest) {
+  const limited = enforceRateLimit(req, {
+    namespace: 'connector:leetcode',
+    limit: 15,
+    windowMs: 60 * 1000,
+    message: 'Too many LeetCode sync requests. Please wait a minute and try again.',
+  });
+  if (limited) return limited;
+
   const username = req.nextUrl.searchParams.get('username')?.trim();
   if (!username || !HANDLE_RE.test(username)) {
     return NextResponse.json(
