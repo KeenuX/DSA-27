@@ -27,6 +27,15 @@ export default function PrivacyPage() {
             protected Postgres rows. No other user can read or write your private data.
           </p>
           <p>
+            <strong>Cookies &amp; Session Persistence:</strong> Essential cookies mirror your
+            Supabase auth session across chunked cookies (<code>sb-*-auth-token</code>) alongside{' '}
+            <code>localStorage</code> so you stay signed in across browser restarts, plus{' '}
+            <code>dsa27_cookie_consent</code> to save your cookie preference. Optional preference
+            cookies (<code>dsa27_theme</code>, <code>dsa27_accent</code>, and{' '}
+            <code>dsa27_return_to</code>) remember your theme, accent color, and last visited page.
+            You can change this anytime from the <strong>Cookies</strong> button in the footer.
+          </p>
+          <p>
             <strong>Third-party requests:</strong> No analytics trackers or ads are loaded. If you
             explicitly click &ldquo;Sync CF&rdquo; on the Contests page, the browser queries the
             public Codeforces API directly for your public handle&apos;s rating and accepted

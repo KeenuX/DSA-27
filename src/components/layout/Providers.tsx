@@ -3,6 +3,11 @@
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEFAULT_ACCENT_THEME } from '@/data/themes';
+import {
+  ACCENT_COOKIE_NAME,
+  setPreferenceCookie,
+  THEME_COOKIE_NAME,
+} from '@/lib/storage/cookies';
 import { useTrackerStore } from '@/store/useTrackerStore';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -26,6 +31,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     };
 
     applyTheme();
+    setPreferenceCookie(THEME_COOKIE_NAME, theme);
     mq.addEventListener('change', applyTheme);
     return () => mq.removeEventListener('change', applyTheme);
   }, [theme]);
@@ -33,6 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     document.documentElement.dataset.accent = accentTheme;
+    setPreferenceCookie(ACCENT_COOKIE_NAME, accentTheme);
   }, [accentTheme]);
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;

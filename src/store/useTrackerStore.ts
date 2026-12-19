@@ -239,10 +239,114 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
       }
 
       const sb = getSupabaseClient();
+      const canUseSupabase = Boolean(sb && isSupabaseConfigured());
+
+      const switchToUser = async (
+        newId: string,
+        email: string,
+        checkGuestMerge: boolean
+      ) => {
+        if (newId === currentUserId && get().initialized) {
+          if (get().authUser?.id !== newId || get().authUser?.email !== email) {
+            set({ authUser: { id: newId, email } });
+          }
+          return;
+        }
+
+        let guestState: UserState | null = null;
+        if (checkGuestMerge && currentUserId === 'guest') {
+          const guestLocal = new LocalStorageAdapter('guest');
+          const loadedGuest = await guestLocal.load();
+          guestLocal.destroy();
+          const hasGuestData =
+            Object.keys(loadedGuest.progress).length > 0 ||
+            Object.keys(loadedGuest.notes).length > 0 ||
+            loadedGuest.contests.length > 0 ||
+            Object.keys(loadedGuest.lab).length > 0;
+          if (hasGuestData) {
+            guestState = loadedGuest;
+          }
+        }
+
+        const nextAdapter = createAdapter(newId, set);
+        const nextLocal = await nextAdapter.loadLocal();
+        set({
+          authUser: { id: newId, email },
+          state: nextLocal,
+          syncStatus: 'syncing',
+          pendingGuestMerge: null,
+        });
+
+        const res = await nextAdapter.syncRemote();
+        if (activeAdapter !== nextAdapter) return;
+        if (res.changed) {
+          set({ state: res.state });
+        }
+        if (guestState) {
+          set({ pendingGuestMerge: { guestState, userId: newId, email } });
+        }
+      };
+
+      const switchToGuest = async () => {
+        if (currentUserId === 'guest' && !get().authUser && get().initialized) return;
+        const nextAdapter = createAdapter('guest', set);
+        const loaded = await nextAdapter.loadLocal();
+        set({
+          authUser: null,
+          state: loaded,
+          syncStatus: 'local',
+          pendingGuestMerge: null,
+        });
+      };
+
+      const early: { session: { id: string; email: string; event: string } | null | undefined } = {
+        session: undefined,
+      };
+
+      // Register listener BEFORE getSession() / loadLocal() so early INITIAL_SESSION
+      // and TOKEN_REFRESHED events are never missed.
+      if (sb && canUseSupabase && !authListenerAttached) {
+        authListenerAttached = true;
+        try {
+          sb.auth.onAuthStateChange(async (event, session) => {
+            if (
+              event === 'INITIAL_SESSION' ||
+              event === 'SIGNED_IN' ||
+              event === 'TOKEN_REFRESHED' ||
+              event === 'USER_UPDATED'
+            ) {
+              if (session?.user) {
+                const newId = session.user.id;
+                const email = session.user.email ?? 'Signed in user';
+                if (!get().initialized) {
+                  early.session = { id: newId, email, event };
+                  return;
+                }
+                await switchToUser(newId, email, event === 'SIGNED_IN');
+              } else if (
+                event === 'INITIAL_SESSION' &&
+                !get().initialized &&
+                early.session === undefined
+              ) {
+                early.session = null;
+              }
+            } else if (event === 'SIGNED_OUT') {
+              if (!get().initialized) {
+                early.session = null;
+                return;
+              }
+              await switchToGuest();
+            }
+          });
+        } catch {
+          // Ignore auth listener errors
+        }
+      }
+
       let userId = 'guest';
       let authUser: AuthUserSummary | null = null;
 
-      if (sb && isSupabaseConfigured()) {
+      if (sb && canUseSupabase) {
         try {
           const { data } = await sb.auth.getSession();
           if (data.session?.user) {
@@ -253,8 +357,13 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
             };
           }
         } catch {
-          // Fall back to guest mode gracefully
+          // Fall back to early.session (if listener recovered it) or guest mode
         }
+      }
+
+      if (!authUser && early.session) {
+        userId = early.session.id;
+        authUser = { id: early.session.id, email: early.session.email };
       }
 
       const adapter = createAdapter(userId, set);
@@ -268,62 +377,10 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
         syncStatus: authUser ? 'syncing' : 'local',
       });
 
-      if (sb && isSupabaseConfigured() && !authListenerAttached) {
-        authListenerAttached = true;
-        try {
-          sb.auth.onAuthStateChange(async (event, session) => {
-            if (event === 'SIGNED_IN' && session?.user) {
-              const newId = session.user.id;
-              const email = session.user.email ?? 'Signed in user';
-              if (newId === currentUserId && get().initialized) {
-                if (get().authUser?.email !== email) {
-                  set({ authUser: { id: newId, email } });
-                }
-                return;
-              }
-
-              // Check if guest data exists
-              const guestLocal = new LocalStorageAdapter('guest');
-              const guestState = await guestLocal.load();
-              guestLocal.destroy();
-              const hasGuestData =
-                Object.keys(guestState.progress).length > 0 ||
-                Object.keys(guestState.notes).length > 0 ||
-                guestState.contests.length > 0 ||
-                Object.keys(guestState.lab).length > 0;
-
-              const nextAdapter = createAdapter(newId, set);
-              const nextLocal = await nextAdapter.loadLocal();
-              set({
-                authUser: { id: newId, email },
-                state: nextLocal,
-                syncStatus: 'syncing',
-                pendingGuestMerge: null,
-              });
-
-              const res = await nextAdapter.syncRemote();
-              if (activeAdapter !== nextAdapter) return;
-              if (res.changed) {
-                set({ state: res.state });
-              }
-              if (hasGuestData) {
-                set({ pendingGuestMerge: { guestState, userId: newId, email } });
-              }
-            } else if (event === 'SIGNED_OUT') {
-              if (currentUserId === 'guest' && !get().authUser && get().initialized) return;
-              const nextAdapter = createAdapter('guest', set);
-              const loaded = await nextAdapter.loadLocal();
-              set({
-                authUser: null,
-                state: loaded,
-                syncStatus: 'local',
-                pendingGuestMerge: null,
-              });
-            }
-          });
-        } catch {
-          // Ignore auth listener errors
-        }
+      // Reconcile if a session arrived via listener while loadLocal() was running
+      if (early.session && early.session.id !== userId) {
+        await switchToUser(early.session.id, early.session.email, early.session.event === 'SIGNED_IN');
+        return;
       }
 
       if (authUser) {

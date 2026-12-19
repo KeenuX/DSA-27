@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { AppLogo } from '@/components/ui/logo';
 import { UI_STRINGS } from '@/data/i18n';
 import { getSafeReturnPath, shouldShowOnboarding } from '@/lib/auth/onboarding';
+import { getPreferenceCookie, RETURN_TO_COOKIE_NAME } from '@/lib/storage/cookies';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/storage/supabase';
 
 const loginSchema = z.object({
@@ -52,6 +53,9 @@ export default function LoginPage() {
       } catch {
         // Ignore storage errors
       }
+      if (!saved) {
+        saved = getPreferenceCookie(RETURN_TO_COOKIE_NAME);
+      }
       router.push(getSafeReturnPath(saved, '/dashboard'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign-in failed');
@@ -66,7 +70,8 @@ export default function LoginPage() {
     setPending(true);
     try {
       try {
-        const saved = sessionStorage.getItem('dsa27:return-to');
+        const saved =
+          sessionStorage.getItem('dsa27:return-to') ?? getPreferenceCookie(RETURN_TO_COOKIE_NAME);
         sessionStorage.setItem('dsa27:post-auth-next', getSafeReturnPath(saved, '/dashboard'));
       } catch {
         // Ignore storage errors

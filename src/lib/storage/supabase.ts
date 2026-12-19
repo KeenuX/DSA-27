@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createDualAuthStorage } from '@/lib/storage/cookies';
 import {
   createDefaultUserState,
   createExportBundle,
@@ -40,6 +41,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         auth: {
+          storage: createDualAuthStorage(),
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,

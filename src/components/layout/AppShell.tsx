@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AlertTriangle, Info, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
+import { CookieBox } from '@/components/layout/CookieBox';
 import { GuestMergeModal } from '@/components/layout/GuestMergeModal';
 import { Navbar } from '@/components/layout/Navbar';
 import { ToastContainer } from '@/components/layout/ToastContainer';
@@ -14,11 +15,13 @@ import { AppLogo } from '@/components/ui/logo';
 import { useWindowRubberBand } from '@/components/ui/motion';
 import { RouteSkeletonForPath } from '@/components/ui/skeleton';
 import { UI_STRINGS } from '@/data/i18n';
+import { RETURN_TO_COOKIE_NAME, setPreferenceCookie } from '@/lib/storage/cookies';
 import { useTrackerStore } from '@/store/useTrackerStore';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [pendingRoute, setPendingRoute] = React.useState<string | null>(null);
+  const [cookieBoxOpen, setCookieBoxOpen] = React.useState(false);
   const mainRef = React.useRef<HTMLElement>(null);
   useWindowRubberBand(mainRef);
   const {
@@ -57,6 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       pathname === '/forgot-password' ||
       pathname.startsWith('/auth/');
     if (!isAuthRoute) {
+      setPreferenceCookie(RETURN_TO_COOKIE_NAME, pathname);
       try {
         sessionStorage.setItem('dsa27:return-to', pathname);
       } catch {
@@ -143,6 +147,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link href="/reference" prefetch={false} className="hover:text-[var(--accent-text)]">
                 Reference
               </Link>
+              <button
+                type="button"
+                onClick={() => setCookieBoxOpen(true)}
+                className="uppercase tracking-wider hover:text-[var(--accent-text)]"
+              >
+                Cookies
+              </button>
               <Link href="/privacy" prefetch={false} className="hover:text-[var(--accent-text)]">
                 Privacy
               </Link>
@@ -150,6 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
 
+        <CookieBox open={cookieBoxOpen} onClose={() => setCookieBoxOpen(false)} />
         <GuestMergeModal />
         <ProductTour />
         <ToastContainer />

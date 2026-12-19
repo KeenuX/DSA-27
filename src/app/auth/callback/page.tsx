@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getSafeReturnPath, shouldShowOnboarding } from '@/lib/auth/onboarding';
+import { getPreferenceCookie, RETURN_TO_COOKIE_NAME } from '@/lib/storage/cookies';
 import { getSupabaseClient } from '@/lib/storage/supabase';
 
 export default function AuthCallbackPage() {
@@ -78,7 +79,7 @@ export default function AuthCallbackPage() {
         // Ignore storage errors
       }
 
-      const explicitNext = rawNext ?? storedNext;
+      const explicitNext = rawNext ?? storedNext ?? getPreferenceCookie(RETURN_TO_COOKIE_NAME);
 
       // Confirm session exists before redirecting
       const { data: sessionData } = await sb.auth.getSession();
