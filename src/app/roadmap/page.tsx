@@ -3,9 +3,18 @@ import type { Metadata } from 'next';
 import { RoadmapTracker } from '@/components/roadmap/RoadmapTracker';
 
 export const metadata: Metadata = {
-  title: '27-Step Roadmap Tracker',
+  title: '27-Step Java DSA Roadmap Tracker',
   description:
-    'Interactive tracker for all 28 steps, 171 LeetCode problems, and 66 Codeforces problems in the Java DSA & CP Curriculum.',
+    'DSA27 interactive roadmap tracker covering all 28 steps, 171 LeetCode problems, and 66 Codeforces problems in the Java DSA & Competitive Programming Curriculum.',
+  alternates: {
+    canonical: '/roadmap',
+  },
+  openGraph: {
+    title: '27-Step Java DSA Roadmap Tracker | DSA27',
+    description:
+      'Track 171 LeetCode & 66 Codeforces problems across 28 structured Java DSA & Competitive Programming steps.',
+    url: '/roadmap',
+  },
 };
 
 function RoadmapFallback() {
