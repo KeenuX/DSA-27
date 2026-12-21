@@ -18,7 +18,8 @@ import {
   createExportBundle,
   mergeUserStates,
 } from '@/lib/storage/stateHelpers';
-import { getSupabaseClient, isSupabaseConfigured, SupabaseAdapter } from '@/lib/storage/supabase';
+import { getSupabaseAuthStorageKey, getSupabaseClient, isSupabaseConfigured, SupabaseAdapter } from '@/lib/storage/supabase';
+import { createDualAuthStorage } from '@/lib/storage/cookies';
 import { SyncingAdapter } from '@/lib/storage/syncing';
 import type {
   AssessmentResult,
@@ -123,6 +124,7 @@ export interface TrackerStore {
   resetAllProgress: () => Promise<void>;
 
   // Auth / Cloud
+  flushSync: () => Promise<void>;
   resolveGuestMerge: (choice: 'merge' | 'replace' | 'separate') => Promise<void>;
   signOut: (clearLocalOnSignOut: boolean) => Promise<void>;
 }
@@ -132,6 +134,40 @@ let broadcastChannel: BroadcastChannel | null = null;
 let currentUserId = 'guest';
 let initPromise: Promise<void> | null = null;
 let authListenerAttached = false;
+interface PendingEarlySession {
+  id: string;
+  email: string;
+  event: string;
+}
+let pendingEarlySession: PendingEarlySession | null | undefined = undefined;
+const readPendingEarlySession = (): PendingEarlySession | null | undefined => pendingEarlySession;
+let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+let onlineRecoveryHandler: (() => void) | null = null;
+
+function clearAuthRecoveryHooks() {
+  if (recoveryTimer) {
+    clearTimeout(recoveryTimer);
+    recoveryTimer = null;
+  }
+  if (onlineRecoveryHandler && typeof window !== 'undefined') {
+    window.removeEventListener('online', onlineRecoveryHandler);
+    onlineRecoveryHandler = null;
+  }
+}
+
+function hasPersistedAuthToken(): boolean {
+  if (typeof window === 'undefined') return false;
+  const authKey = getSupabaseAuthStorageKey();
+  if (!authKey) return false;
+  const raw = createDualAuthStorage().getItem(authKey);
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { refresh_token?: unknown };
+    return typeof parsed?.refresh_token === 'string' && parsed.refresh_token.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 function defaultProgress(problemId: string, deviceId: string): ProblemProgress {
   return {
@@ -299,16 +335,62 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
         });
       };
 
-      const early: { session: { id: string; email: string; event: string } | null | undefined } = {
-        session: undefined,
+      const scheduleAuthRecovery = (attempt = 0) => {
+        if (!sb || !canUseSupabase || get().authUser || !hasPersistedAuthToken()) {
+          clearAuthRecoveryHooks();
+          return;
+        }
+        const retry = async () => {
+          if (get().authUser || !hasPersistedAuthToken()) {
+            clearAuthRecoveryHooks();
+            return;
+          }
+          try {
+            const { data, error } = await sb.auth.getSession();
+            if (data.session?.user) {
+              clearAuthRecoveryHooks();
+              await switchToUser(
+                data.session.user.id,
+                data.session.user.email ?? 'Signed in user',
+                false
+              );
+              return;
+            }
+            if (!error && !hasPersistedAuthToken()) {
+              clearAuthRecoveryHooks();
+              return;
+            }
+          } catch {
+            // Keep persisted session and retry when network stabilizes
+          }
+          if (attempt < 2) {
+            scheduleAuthRecovery(attempt + 1);
+          }
+        };
+
+        if (recoveryTimer) clearTimeout(recoveryTimer);
+        const delayMs = attempt === 0 ? 2000 : 5000;
+        recoveryTimer = setTimeout(() => {
+          recoveryTimer = null;
+          void retry();
+        }, delayMs);
+
+        if (!onlineRecoveryHandler && typeof window !== 'undefined') {
+          onlineRecoveryHandler = () => {
+            void retry();
+          };
+          window.addEventListener('online', onlineRecoveryHandler);
+        }
       };
+
+      pendingEarlySession = undefined;
 
       // Register listener BEFORE getSession() / loadLocal() so early INITIAL_SESSION
       // and TOKEN_REFRESHED events are never missed.
       if (sb && canUseSupabase && !authListenerAttached) {
         authListenerAttached = true;
         try {
-          sb.auth.onAuthStateChange(async (event, session) => {
+          sb.auth.onAuthStateChange((event, session) => {
             if (
               event === 'INITIAL_SESSION' ||
               event === 'SIGNED_IN' ||
@@ -316,26 +398,29 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
               event === 'USER_UPDATED'
             ) {
               if (session?.user) {
+                clearAuthRecoveryHooks();
                 const newId = session.user.id;
                 const email = session.user.email ?? 'Signed in user';
                 if (!get().initialized) {
-                  early.session = { id: newId, email, event };
+                  pendingEarlySession = { id: newId, email, event };
                   return;
                 }
-                await switchToUser(newId, email, event === 'SIGNED_IN');
+                // Run outside Supabase's synchronous subscriber notification await
+                void switchToUser(newId, email, event === 'SIGNED_IN');
               } else if (
                 event === 'INITIAL_SESSION' &&
                 !get().initialized &&
-                early.session === undefined
+                pendingEarlySession === undefined
               ) {
-                early.session = null;
+                pendingEarlySession = null;
               }
             } else if (event === 'SIGNED_OUT') {
+              clearAuthRecoveryHooks();
               if (!get().initialized) {
-                early.session = null;
+                pendingEarlySession = null;
                 return;
               }
-              await switchToGuest();
+              void switchToGuest();
             }
           });
         } catch {
@@ -345,25 +430,33 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
 
       let userId = 'guest';
       let authUser: AuthUserSummary | null = null;
+      let shouldRecoverSession = false;
 
       if (sb && canUseSupabase) {
         try {
-          const { data } = await sb.auth.getSession();
+          const { data, error } = await sb.auth.getSession();
           if (data.session?.user) {
             userId = data.session.user.id;
             authUser = {
               id: data.session.user.id,
               email: data.session.user.email ?? 'Signed in user',
             };
+          } else if (error && hasPersistedAuthToken()) {
+            // Transient network/timeout error while refreshing an expired token on reopen
+            shouldRecoverSession = true;
           }
         } catch {
-          // Fall back to early.session (if listener recovered it) or guest mode
+          if (hasPersistedAuthToken()) {
+            shouldRecoverSession = true;
+          }
         }
       }
 
-      if (!authUser && early.session) {
-        userId = early.session.id;
-        authUser = { id: early.session.id, email: early.session.email };
+      const earlyAfterGetSession = readPendingEarlySession();
+      if (!authUser && earlyAfterGetSession) {
+        userId = earlyAfterGetSession.id;
+        authUser = { id: earlyAfterGetSession.id, email: earlyAfterGetSession.email };
+        shouldRecoverSession = false;
       }
 
       const adapter = createAdapter(userId, set);
@@ -378,17 +471,25 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
       });
 
       // Reconcile if a session arrived via listener while loadLocal() was running
-      if (early.session && early.session.id !== userId) {
-        await switchToUser(early.session.id, early.session.email, early.session.event === 'SIGNED_IN');
+      const earlyAfterLoadLocal = readPendingEarlySession();
+      if (earlyAfterLoadLocal && earlyAfterLoadLocal.id !== userId) {
+        await switchToUser(
+          earlyAfterLoadLocal.id,
+          earlyAfterLoadLocal.email,
+          earlyAfterLoadLocal.event === 'SIGNED_IN'
+        );
         return;
       }
 
       if (authUser) {
+        clearAuthRecoveryHooks();
         void adapter.syncRemote().then((res) => {
           if (activeAdapter === adapter && res.changed) {
             set({ state: res.state });
           }
         });
+      } else if (shouldRecoverSession) {
+        scheduleAuthRecovery(0);
       }
     })();
 
@@ -999,6 +1100,11 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
     notifyOtherTabs();
   },
 
+  flushSync: async () => {
+    if (!activeAdapter) return;
+    await activeAdapter.flushQueue();
+  },
+
   resolveGuestMerge: async (choice) => {
     const pending = get().pendingGuestMerge;
     if (!pending || !activeAdapter) {
@@ -1028,9 +1134,13 @@ export const useTrackerStore = create<TrackerStore>((set, get) => ({
   },
 
   signOut: async (clearLocalOnSignOut) => {
+    clearAuthRecoveryHooks();
     const sb = getSupabaseClient();
     if (clearLocalOnSignOut && activeAdapter) {
-      await activeAdapter.wipe();
+      // Only clear browser-side cache — never wipe remote Supabase account data on sign-out
+      await activeAdapter.wipeLocalOnly();
+    } else if (activeAdapter) {
+      await activeAdapter.flushQueue();
     }
     if (sb) {
       await sb.auth.signOut();

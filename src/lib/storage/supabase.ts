@@ -33,6 +33,17 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export function getSupabaseAuthStorageKey(): string | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return null;
+  try {
+    const ref = new URL(url).hostname.split('.')[0];
+    return ref ? `sb-${ref}-auth-token` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (!cachedClient) {
@@ -570,36 +581,41 @@ export class SupabaseAdapter implements StorageAdapter {
       }
       case 'profile': {
         const pf = e as ProfileMeta;
+        const extendedPayload: Record<string, unknown> = {
+          id: this.userId,
+          lc_username: pf.lcUsername,
+          cf_handle: pf.cfHandle,
+          lc_total_solved: pf.lcTotalSolved,
+          lc_contests_count: pf.lcContestsCount,
+          cf_rating: pf.cfRating,
+        };
+        const legacyPayload: Record<string, unknown> = {
+          id: this.userId,
+          lc_username: pf.lcUsername,
+          cf_handle: pf.cfHandle,
+          lc_total_solved: pf.lcTotalSolved,
+          lc_contests_count: pf.lcContestsCount,
+          cf_rating: pf.cfRating,
+        };
+        // Avoid wiping an existing DB username when syncing connectors before remote profile loads
+        if (pf.username.trim().length > 0) {
+          extendedPayload.username = pf.username;
+          legacyPayload.username = pf.username;
+        }
+        // Only write optional extended columns when defined so partial local state never clobbers DB stats
+        if (pf.lcEasySolved !== undefined) extendedPayload.lc_easy_solved = pf.lcEasySolved;
+        if (pf.lcMediumSolved !== undefined) extendedPayload.lc_medium_solved = pf.lcMediumSolved;
+        if (pf.lcHardSolved !== undefined) extendedPayload.lc_hard_solved = pf.lcHardSolved;
+        if (pf.lcRating !== undefined) extendedPayload.lc_rating = pf.lcRating;
+        if (pf.cfMaxRating !== undefined) extendedPayload.cf_max_rating = pf.cfMaxRating;
+        if (pf.cfRank !== undefined) extendedPayload.cf_rank = pf.cfRank;
+        if (pf.lastSyncedAt !== undefined) extendedPayload.last_synced_at = pf.lastSyncedAt;
+        if (pf.lastLcSyncedAt !== undefined) extendedPayload.last_lc_synced_at = pf.lastLcSyncedAt;
+        if (pf.lastCfSyncedAt !== undefined) extendedPayload.last_cf_synced_at = pf.lastCfSyncedAt;
+
         await executeWithLegacyFallback(
-          () =>
-            this.client.from('profiles').upsert({
-              id: this.userId,
-              username: pf.username || null,
-              lc_username: pf.lcUsername,
-              cf_handle: pf.cfHandle,
-              lc_total_solved: pf.lcTotalSolved,
-              lc_easy_solved: pf.lcEasySolved ?? 0,
-              lc_medium_solved: pf.lcMediumSolved ?? 0,
-              lc_hard_solved: pf.lcHardSolved ?? 0,
-              lc_contests_count: pf.lcContestsCount,
-              lc_rating: pf.lcRating ?? 0,
-              cf_rating: pf.cfRating,
-              cf_max_rating: pf.cfMaxRating ?? 0,
-              cf_rank: pf.cfRank ?? null,
-              last_synced_at: pf.lastSyncedAt ?? null,
-              last_lc_synced_at: pf.lastLcSyncedAt ?? null,
-              last_cf_synced_at: pf.lastCfSyncedAt ?? null,
-            }),
-          () =>
-            this.client.from('profiles').upsert({
-              id: this.userId,
-              username: pf.username || null,
-              lc_username: pf.lcUsername,
-              cf_handle: pf.cfHandle,
-              lc_total_solved: pf.lcTotalSolved,
-              lc_contests_count: pf.lcContestsCount,
-              cf_rating: pf.cfRating,
-            })
+          () => this.client.from('profiles').upsert(extendedPayload),
+          () => this.client.from('profiles').upsert(legacyPayload)
         );
         break;
       }
@@ -652,48 +668,51 @@ export class SupabaseAdapter implements StorageAdapter {
     );
     const activityRows = Object.values(next.activityDays).map((d) => this.toActivityDayRow(d));
 
+    const profileExtended: Record<string, unknown> = {
+      id: this.userId,
+      plan: next.plan.plan,
+      plan_start: next.plan.startDate,
+      maintenance_mode: next.plan.maintenanceMode,
+      maintenance_paused_days: next.plan.maintenancePausedDays,
+      daily_tasks_done: next.plan.dailyTasksDone,
+      lc_username: next.profile.lcUsername,
+      cf_handle: next.profile.cfHandle,
+      lc_total_solved: next.profile.lcTotalSolved,
+      lc_contests_count: next.profile.lcContestsCount,
+      cf_rating: next.profile.cfRating,
+      unlocked_achievements: next.unlockedAchievements,
+      settings: next.settings,
+    };
+    const profileLegacy: Record<string, unknown> = {
+      id: this.userId,
+      plan: next.plan.plan,
+      plan_start: next.plan.startDate,
+      maintenance_mode: next.plan.maintenanceMode,
+      lc_username: next.profile.lcUsername,
+      cf_handle: next.profile.cfHandle,
+      lc_total_solved: next.profile.lcTotalSolved,
+      lc_contests_count: next.profile.lcContestsCount,
+      cf_rating: next.profile.cfRating,
+      settings: next.settings,
+    };
+    if (next.profile.username.trim().length > 0) {
+      profileExtended.username = next.profile.username;
+      profileLegacy.username = next.profile.username;
+    }
+    if (next.profile.lcEasySolved !== undefined) profileExtended.lc_easy_solved = next.profile.lcEasySolved;
+    if (next.profile.lcMediumSolved !== undefined) profileExtended.lc_medium_solved = next.profile.lcMediumSolved;
+    if (next.profile.lcHardSolved !== undefined) profileExtended.lc_hard_solved = next.profile.lcHardSolved;
+    if (next.profile.lcRating !== undefined) profileExtended.lc_rating = next.profile.lcRating;
+    if (next.profile.cfMaxRating !== undefined) profileExtended.cf_max_rating = next.profile.cfMaxRating;
+    if (next.profile.cfRank !== undefined) profileExtended.cf_rank = next.profile.cfRank;
+    if (next.profile.lastSyncedAt !== undefined) profileExtended.last_synced_at = next.profile.lastSyncedAt;
+    if (next.profile.lastLcSyncedAt !== undefined) profileExtended.last_lc_synced_at = next.profile.lastLcSyncedAt;
+    if (next.profile.lastCfSyncedAt !== undefined) profileExtended.last_cf_synced_at = next.profile.lastCfSyncedAt;
+
     const ops: Array<PromiseLike<void>> = [
       executeWithLegacyFallback(
-        () =>
-          this.client.from('profiles').upsert({
-            id: this.userId,
-            plan: next.plan.plan,
-            plan_start: next.plan.startDate,
-            maintenance_mode: next.plan.maintenanceMode,
-            maintenance_paused_days: next.plan.maintenancePausedDays,
-            daily_tasks_done: next.plan.dailyTasksDone,
-            username: next.profile.username || null,
-            lc_username: next.profile.lcUsername,
-            cf_handle: next.profile.cfHandle,
-            lc_total_solved: next.profile.lcTotalSolved,
-            lc_easy_solved: next.profile.lcEasySolved ?? 0,
-            lc_medium_solved: next.profile.lcMediumSolved ?? 0,
-            lc_hard_solved: next.profile.lcHardSolved ?? 0,
-            lc_contests_count: next.profile.lcContestsCount,
-            lc_rating: next.profile.lcRating ?? 0,
-            cf_rating: next.profile.cfRating,
-            cf_max_rating: next.profile.cfMaxRating ?? 0,
-            cf_rank: next.profile.cfRank ?? null,
-            last_synced_at: next.profile.lastSyncedAt ?? null,
-            last_lc_synced_at: next.profile.lastLcSyncedAt ?? null,
-            last_cf_synced_at: next.profile.lastCfSyncedAt ?? null,
-            unlocked_achievements: next.unlockedAchievements,
-            settings: next.settings,
-          }),
-        () =>
-          this.client.from('profiles').upsert({
-            id: this.userId,
-            plan: next.plan.plan,
-            plan_start: next.plan.startDate,
-            maintenance_mode: next.plan.maintenanceMode,
-            username: next.profile.username || null,
-            lc_username: next.profile.lcUsername,
-            cf_handle: next.profile.cfHandle,
-            lc_total_solved: next.profile.lcTotalSolved,
-            lc_contests_count: next.profile.lcContestsCount,
-            cf_rating: next.profile.cfRating,
-            settings: next.settings,
-          })
+        () => this.client.from('profiles').upsert(profileExtended),
+        () => this.client.from('profiles').upsert(profileLegacy)
       ),
     ];
 

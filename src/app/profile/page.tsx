@@ -42,6 +42,7 @@ export default function ProfilePage() {
     updateProfile,
     updatePlan,
     updateSettings,
+    flushSync,
     exportBundle,
     importBundle,
     resetAllProgress,
@@ -57,6 +58,7 @@ export default function ProfilePage() {
       updateProfile: s.updateProfile,
       updatePlan: s.updatePlan,
       updateSettings: s.updateSettings,
+      flushSync: s.flushSync,
       exportBundle: s.exportBundle,
       importBundle: s.importBundle,
       resetAllProgress: s.resetAllProgress,
@@ -129,20 +131,34 @@ export default function ProfilePage() {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = editName.trim();
+    const cleanLc = lcUsername.trim();
+    const cleanCf = cfHandle.trim();
+    const lcChanged = cleanLc.toLowerCase() !== profile.lcUsername.trim().toLowerCase();
+    const cfChanged = cleanCf.toLowerCase() !== profile.cfHandle.trim().toLowerCase();
     setEditError(null);
 
     const sb = getSupabaseClient();
-    if (sb && authUser && cleanName !== profile.username.trim()) {
+    if (sb && authUser && (cleanName !== profile.username.trim() || lcChanged || cfChanged)) {
       setEditSaving(true);
-      const { error: upsertErr } = await sb.from('profiles').upsert({
+      const dbPayload: Record<string, unknown> = {
         id: authUser.id,
-        username: cleanName || null,
-        lc_username: lcUsername.trim(),
-        cf_handle: cfHandle.trim(),
+        lc_username: cleanLc,
+        cf_handle: cleanCf,
         plan: editPlan,
-      });
-      setEditSaving(false);
+      };
+      if (cleanName !== profile.username.trim()) {
+        dbPayload.username = cleanName || null;
+      }
+      if (lcChanged) {
+        dbPayload.lc_total_solved = 0;
+        dbPayload.lc_contests_count = 0;
+      }
+      if (cfChanged) {
+        dbPayload.cf_rating = 0;
+      }
+      const { error: upsertErr } = await sb.from('profiles').upsert(dbPayload);
       if (upsertErr) {
+        setEditSaving(false);
         if (upsertErr.code === '23505') {
           setEditError('That username is already taken. Please choose another one.');
         } else {
@@ -150,15 +166,53 @@ export default function ProfilePage() {
         }
         return;
       }
+      // Best-effort clear of extended 0002 sync columns when handle changed or cleared
+      if (lcChanged || cfChanged) {
+        const extClear: Record<string, unknown> = { id: authUser.id };
+        if (lcChanged) {
+          extClear.lc_easy_solved = 0;
+          extClear.lc_medium_solved = 0;
+          extClear.lc_hard_solved = 0;
+          extClear.lc_rating = 0;
+          extClear.last_lc_synced_at = null;
+        }
+        if (cfChanged) {
+          extClear.cf_max_rating = 0;
+          extClear.cf_rank = null;
+          extClear.last_cf_synced_at = null;
+        }
+        await sb.from('profiles').upsert(extClear);
+      }
+      setEditSaving(false);
     }
 
     updateProfile({
       username: cleanName,
-      lcUsername: lcUsername.trim(),
-      cfHandle: cfHandle.trim(),
+      lcUsername: cleanLc,
+      cfHandle: cleanCf,
+      ...(lcChanged
+        ? {
+            lcTotalSolved: 0,
+            lcEasySolved: undefined,
+            lcMediumSolved: undefined,
+            lcHardSolved: undefined,
+            lcContestsCount: 0,
+            lcRating: undefined,
+            lastLcSyncedAt: undefined,
+          }
+        : {}),
+      ...(cfChanged
+        ? {
+            cfRating: 0,
+            cfMaxRating: undefined,
+            cfRank: undefined,
+            lastCfSyncedAt: undefined,
+          }
+        : {}),
     });
     updatePlan({ plan: editPlan });
     updateSettings({ avatar: editAvatar || undefined, accentTheme: editAccent });
+    await flushSync();
     setEditOpen(false);
     addToast({ title: 'Profile updated', variant: 'success' });
   };

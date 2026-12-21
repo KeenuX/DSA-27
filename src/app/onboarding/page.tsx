@@ -17,7 +17,7 @@ import type { PlanType } from '@/types';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { profile, plan, settings, updateProfile, updatePlan, updateSettings, addToast } =
+  const { profile, plan, settings, updateProfile, updatePlan, updateSettings, flushSync, addToast } =
     useTrackerStore(
       useShallow((s) => ({
         profile: s.state.profile,
@@ -26,6 +26,7 @@ export default function OnboardingPage() {
         updateProfile: s.updateProfile,
         updatePlan: s.updatePlan,
         updateSettings: s.updateSettings,
+        flushSync: s.flushSync,
         addToast: s.addToast,
       }))
     );
@@ -96,6 +97,7 @@ export default function OnboardingPage() {
       defaultPlatform: platformFocus,
       showOptional,
     });
+    await flushSync();
 
     const hasHandles = Boolean(lcUsername.trim() || cfHandle.trim());
     addToast({

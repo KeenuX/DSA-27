@@ -108,4 +108,59 @@ describe('cookies & dual auth storage', () => {
     setPreferenceCookie(THEME_COOKIE_NAME, 'light');
     expect(getPreferenceCookie(THEME_COOKIE_NAME)).toBe('light');
   });
+
+  it('prefers fresher rotated auth session from cookie over stale localStorage', () => {
+    const storage = createDualAuthStorage();
+    const stale = JSON.stringify({
+      access_token: 'old',
+      refresh_token: 'old-ref',
+      expires_at: 1700000000,
+    });
+    const fresh = JSON.stringify({
+      access_token: 'new',
+      refresh_token: 'new-ref',
+      expires_at: 1800000000,
+    });
+
+    window.localStorage.setItem('sb-proj-auth-token', stale);
+    setChunkedCookie('sb-proj-auth-token', fresh);
+
+    expect(storage.getItem('sb-proj-auth-token')).toBe(fresh);
+    expect(window.localStorage.getItem('sb-proj-auth-token')).toBe(fresh);
+  });
+
+  it('recovers valid cookie session when localStorage holds corrupted JSON', () => {
+    const storage = createDualAuthStorage();
+    const valid = JSON.stringify({
+      access_token: 'tok-ok',
+      refresh_token: 'ref-ok',
+      expires_at: 1800000000,
+    });
+
+    window.localStorage.setItem('sb-proj-auth-token', '{corrupted');
+    setChunkedCookie('sb-proj-auth-token', valid);
+
+    expect(storage.getItem('sb-proj-auth-token')).toBe(valid);
+    expect(window.localStorage.getItem('sb-proj-auth-token')).toBe(valid);
+  });
+
+  it('updates stale cookie when localStorage holds a newer session', () => {
+    const storage = createDualAuthStorage();
+    const stale = JSON.stringify({
+      access_token: 'old',
+      refresh_token: 'old-ref',
+      expires_at: 1700000000,
+    });
+    const fresh = JSON.stringify({
+      access_token: 'new',
+      refresh_token: 'new-ref',
+      expires_at: 1800000000,
+    });
+
+    window.localStorage.setItem('sb-proj-auth-token', fresh);
+    setChunkedCookie('sb-proj-auth-token', stale);
+
+    expect(storage.getItem('sb-proj-auth-token')).toBe(fresh);
+    expect(getChunkedCookie('sb-proj-auth-token')).toBe(fresh);
+  });
 });

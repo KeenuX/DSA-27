@@ -26,8 +26,9 @@ function sanitizeCookieName(name: string): string {
 function readRawCookie(name: string): string | null {
   if (!canUseDocumentCookie()) return null;
   const target = `${name}=`;
-  const parts = document.cookie ? document.cookie.split('; ') : [];
-  for (const part of parts) {
+  const parts = document.cookie ? document.cookie.split(';') : [];
+  for (const rawPart of parts) {
+    const part = rawPart.trimStart();
     if (part.startsWith(target)) {
       return part.slice(target.length);
     }
@@ -37,7 +38,11 @@ function readRawCookie(name: string): string | null {
 
 function writeRawCookie(name: string, rawValue: string, maxAgeSec: number): void {
   if (!canUseDocumentCookie()) return;
-  document.cookie = `${name}=${rawValue}; Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${cookieSecurityAttr()}`;
+  const expires =
+    maxAgeSec <= 0
+      ? 'Thu, 01 Jan 1970 00:00:00 GMT'
+      : new Date(Date.now() + maxAgeSec * 1000).toUTCString();
+  document.cookie = `${name}=${rawValue}; Path=/; Max-Age=${maxAgeSec}; Expires=${expires}; SameSite=Lax${cookieSecurityAttr()}`;
 }
 
 export function getCookie(name: string): string | null {
@@ -190,13 +195,37 @@ export interface AuthStorageAdapter {
   removeItem: (key: string) => void;
 }
 
+function parseAuthExpiry(raw: string): { validJson: boolean; expiresAt: number | null } {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const expiresAt = (parsed as { expires_at?: unknown }).expires_at;
+      if (typeof expiresAt === 'number' && Number.isFinite(expiresAt)) {
+        return { validJson: true, expiresAt };
+      }
+    }
+    return { validJson: true, expiresAt: null };
+  } catch {
+    return { validJson: false, expiresAt: null };
+  }
+}
+
 /**
  * Dual-backed storage for Supabase Auth sessions.
  * Writes every auth value to both localStorage and a persistent chunked cookie
- * (400-day Max-Age, SameSite=Lax, Secure on HTTPS). If localStorage is cleared or
- * unavailable, the session is seamlessly restored from the cookie and re-mirrored.
+ * (400-day Max-Age + Expires, SameSite=Lax, Secure on HTTPS). If localStorage is
+ * cleared, unavailable, corrupted, or stale relative to a rotated token saved in
+ * the cookie, the fresher valid session is restored and re-mirrored.
  */
 export function createDualAuthStorage(): AuthStorageAdapter {
+  const safeSetLocal = (key: string, value: string) => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Ignore localStorage quota/privacy errors; cookie remains source of truth
+    }
+  };
+
   return {
     getItem(key: string): string | null {
       if (typeof window === 'undefined') return null;
@@ -207,23 +236,45 @@ export function createDualAuthStorage(): AuthStorageAdapter {
       } catch {
         fromLocal = null;
       }
+      const fromCookie = getChunkedCookie(key);
 
-      if (fromLocal !== null) {
+      if (fromLocal !== null && fromCookie === null) {
         // Mirror pre-existing localStorage sessions into cookies on first read
-        if (getChunkedCookie(key) === null) {
-          setChunkedCookie(key, fromLocal);
-        }
+        setChunkedCookie(key, fromLocal);
         return fromLocal;
       }
 
-      const fromCookie = getChunkedCookie(key);
-      if (fromCookie !== null) {
-        try {
-          window.localStorage.setItem(key, fromCookie);
-        } catch {
-          // Ignore localStorage quota/privacy errors; cookie remains source of truth
-        }
+      if (fromLocal === null && fromCookie !== null) {
+        safeSetLocal(key, fromCookie);
         return fromCookie;
+      }
+
+      if (fromLocal !== null && fromCookie !== null) {
+        if (fromLocal === fromCookie) return fromLocal;
+
+        const localMeta = parseAuthExpiry(fromLocal);
+        const cookieMeta = parseAuthExpiry(fromCookie);
+
+        // Recover if localStorage holds corrupted JSON while cookie is intact
+        if (!localMeta.validJson && cookieMeta.validJson) {
+          safeSetLocal(key, fromCookie);
+          return fromCookie;
+        }
+
+        // If cookie holds a newer rotated session (e.g. localStorage write failed on quota),
+        // prefer cookie so we do not submit a revoked refresh token.
+        if (
+          cookieMeta.validJson &&
+          cookieMeta.expiresAt !== null &&
+          (localMeta.expiresAt === null || cookieMeta.expiresAt > localMeta.expiresAt)
+        ) {
+          safeSetLocal(key, fromCookie);
+          return fromCookie;
+        }
+
+        // Otherwise keep localStorage as source of truth and update stale cookie
+        setChunkedCookie(key, fromLocal);
+        return fromLocal;
       }
 
       return null;
@@ -231,11 +282,7 @@ export function createDualAuthStorage(): AuthStorageAdapter {
 
     setItem(key: string, value: string): void {
       if (typeof window === 'undefined') return;
-      try {
-        window.localStorage.setItem(key, value);
-      } catch {
-        // Continue writing cookie even if localStorage is blocked/full
-      }
+      safeSetLocal(key, value);
       setChunkedCookie(key, value);
     },
 

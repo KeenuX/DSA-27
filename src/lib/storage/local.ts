@@ -45,6 +45,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     if (typeof window !== 'undefined') {
       window.addEventListener('visibilitychange', this.handleFlush);
       window.addEventListener('beforeunload', this.handleFlush);
+      window.addEventListener('pagehide', this.handleFlush);
     }
   }
 
@@ -53,6 +54,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     if (typeof window !== 'undefined') {
       window.removeEventListener('visibilitychange', this.handleFlush);
       window.removeEventListener('beforeunload', this.handleFlush);
+      window.removeEventListener('pagehide', this.handleFlush);
     }
   }
 
@@ -360,6 +362,33 @@ export class LocalStorageAdapter implements StorageAdapter {
     this.flushNow();
   }
 
+  getDirtyKeys(): Record<string, number> {
+    return this.readLocal<Record<string, number>>('dirty', {});
+  }
+
+  markDirty(key: string, at: number = Date.now()): void {
+    const dirty = { ...this.getDirtyKeys(), [key]: at };
+    this.writeLocalImmediate('dirty', dirty);
+  }
+
+  clearDirty(key: string, upToAt: number): void {
+    const dirty = this.getDirtyKeys();
+    const existing = dirty[key];
+    if (existing === undefined || existing > upToAt) return;
+    const next = { ...dirty };
+    delete next[key];
+    this.writeLocalImmediate('dirty', next);
+  }
+
+  private writeLocalImmediate(section: string, data: unknown): void {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(this.key(section), JSON.stringify(data));
+    } catch {
+      // Ignore quota/privacy errors
+    }
+  }
+
   async wipe(): Promise<void> {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
@@ -379,6 +408,7 @@ export class LocalStorageAdapter implements StorageAdapter {
       'activity',
       'profile',
       'notes_index',
+      'dirty',
     ];
     if (typeof window !== 'undefined') {
       try {

@@ -1,5 +1,5 @@
 import type { LocalStorageAdapter } from '@/lib/storage/local';
-import { mergeUserStates } from '@/lib/storage/stateHelpers';
+import { mergeProfiles, mergeUserStates } from '@/lib/storage/stateHelpers';
 import type { StorageAdapter } from '@/lib/storage/StorageAdapter';
 import type {
   AssessmentResult,
@@ -138,6 +138,7 @@ export class SyncingAdapter implements StorageAdapter {
     if (typeof window !== 'undefined' && this.remote) {
       window.addEventListener('online', this.handleOnline);
       window.addEventListener('beforeunload', this.handleFlushOnExit);
+      window.addEventListener('pagehide', this.handleFlushOnExit);
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
     }
   }
@@ -148,6 +149,7 @@ export class SyncingAdapter implements StorageAdapter {
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline);
       window.removeEventListener('beforeunload', this.handleFlushOnExit);
+      window.removeEventListener('pagehide', this.handleFlushOnExit);
       document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     }
     this.local.destroy();
@@ -187,6 +189,7 @@ export class SyncingAdapter implements StorageAdapter {
       coalesceKey?: string;
       supersedingKeys?: Set<string>;
       isBarrier?: boolean;
+      immediate?: boolean;
     }
   ) {
     if (!this.remote) {
@@ -222,7 +225,7 @@ export class SyncingAdapter implements StorageAdapter {
       run: op,
       attempts: 0,
     });
-    if (options?.isBarrier) {
+    if (options?.isBarrier || options?.immediate) {
       if (this.batchTimer) {
         clearTimeout(this.batchTimer);
         this.batchTimer = null;
@@ -302,19 +305,183 @@ export class SyncingAdapter implements StorageAdapter {
       return { state: localState, changed: false };
     }
     try {
+      // Flush any unsent in-memory edits before pulling remote so stale server state cannot win
+      if (this.queue.length > 0) {
+        await this.flushQueue();
+      }
       this.emit('syncing');
       const remoteState = await this.remote.load();
       const latestLocal = await this.local.load();
+      const dirty = this.local.getDirtyKeys();
+
       if (isRemoteStateEmpty(remoteState)) {
+        const pushPromises: Array<Promise<void>> = [];
+        if (dirty.profile && (latestLocal.profile.lcUsername || latestLocal.profile.cfHandle || latestLocal.profile.username)) {
+          const at = dirty.profile;
+          pushPromises.push(
+            this.remote.saveEntity('profile', latestLocal.profile).then(() => {
+              this.local.clearDirty('profile', at);
+            })
+          );
+        }
+        if (dirty.plan) {
+          const at = dirty.plan;
+          pushPromises.push(
+            this.remote.saveEntity('plan', latestLocal.plan).then(() => {
+              this.local.clearDirty('plan', at);
+            })
+          );
+        }
+        if (dirty.settings) {
+          const at = dirty.settings;
+          pushPromises.push(
+            this.remote.saveSettings(latestLocal.settings).then(() => {
+              this.local.clearDirty('settings', at);
+            })
+          );
+        }
+        if (dirty.progress) {
+          const unsyncedProgress = Object.values(latestLocal.progress);
+          if (unsyncedProgress.length > 0) {
+            const at = dirty.progress;
+            pushPromises.push(
+              this.remote.saveMany(unsyncedProgress).then(() => {
+                this.local.clearDirty('progress', at);
+              })
+            );
+          }
+        }
+        if (dirty.contests && latestLocal.contests.length > 0) {
+          const at = dirty.contests;
+          const saveBatch = this.remote.saveContests
+            ? this.remote.saveContests(latestLocal.contests)
+            : Promise.all(latestLocal.contests.map((c) => this.remote!.saveEntity('contest', c))).then(() => undefined);
+          pushPromises.push(
+            saveBatch.then(() => {
+              this.local.clearDirty('contests', at);
+            })
+          );
+        }
+        if (pushPromises.length > 0) {
+          await Promise.allSettled(pushPromises);
+        }
         this.emit('synced');
         return { state: latestLocal, changed: false };
       }
 
-      const merged = mergeUserStates(latestLocal, remoteState);
+      const baseMerged = mergeUserStates(latestLocal, remoteState);
+
+      // Preserve dirty local singletons and push them back to Supabase;
+      // when NOT dirty, trust remote (so intentional clears on another device propagate),
+      // while retaining extended 0002 columns locally if the remote schema lacks them.
+      let resolvedProfile = baseMerged.profile;
+      const pushOps: Array<() => Promise<void>> = [];
+
+      if (dirty.profile) {
+        resolvedProfile = mergeProfiles(remoteState.profile, latestLocal.profile);
+        const at = dirty.profile;
+        const snapshot = resolvedProfile;
+        pushOps.push(async () => {
+          await this.remote!.saveEntity('profile', snapshot);
+          this.local.clearDirty('profile', at);
+        });
+      } else {
+        const remoteProfile = remoteState.profile;
+        const localProfile = latestLocal.profile;
+        const sameLc =
+          Boolean(remoteProfile.lcUsername.trim()) &&
+          remoteProfile.lcUsername.trim().toLowerCase() === localProfile.lcUsername.trim().toLowerCase();
+        const sameCf =
+          Boolean(remoteProfile.cfHandle.trim()) &&
+          remoteProfile.cfHandle.trim().toLowerCase() === localProfile.cfHandle.trim().toLowerCase();
+
+        resolvedProfile = {
+          ...remoteProfile,
+          lcEasySolved: remoteProfile.lcEasySolved ?? (sameLc ? localProfile.lcEasySolved : undefined),
+          lcMediumSolved: remoteProfile.lcMediumSolved ?? (sameLc ? localProfile.lcMediumSolved : undefined),
+          lcHardSolved: remoteProfile.lcHardSolved ?? (sameLc ? localProfile.lcHardSolved : undefined),
+          lcRating: remoteProfile.lcRating ?? (sameLc ? localProfile.lcRating : undefined),
+          lastLcSyncedAt: remoteProfile.lastLcSyncedAt ?? (sameLc ? localProfile.lastLcSyncedAt : undefined),
+          cfMaxRating: remoteProfile.cfMaxRating ?? (sameCf ? localProfile.cfMaxRating : undefined),
+          cfRank: remoteProfile.cfRank ?? (sameCf ? localProfile.cfRank : undefined),
+          lastCfSyncedAt: remoteProfile.lastCfSyncedAt ?? (sameCf ? localProfile.lastCfSyncedAt : undefined),
+          lastSyncedAt: remoteProfile.lastSyncedAt ?? ((sameLc || sameCf) ? localProfile.lastSyncedAt : undefined),
+        };
+      }
+
+      const resolvedPlan = dirty.plan ? latestLocal.plan : remoteState.plan;
+      if (dirty.plan) {
+        const at = dirty.plan;
+        const snapshot = resolvedPlan;
+        pushOps.push(async () => {
+          await this.remote!.saveEntity('plan', snapshot);
+          this.local.clearDirty('plan', at);
+        });
+      }
+
+      const resolvedSettings = dirty.settings ? latestLocal.settings : remoteState.settings;
+      if (dirty.settings) {
+        const at = dirty.settings;
+        const snapshot = resolvedSettings;
+        pushOps.push(async () => {
+          await this.remote!.saveSettings(snapshot);
+          this.local.clearDirty('settings', at);
+        });
+      }
+
+      if (dirty.progress) {
+        const at = dirty.progress;
+        const toPush = Object.values(baseMerged.progress).filter((p) => {
+          const remoteP = remoteState.progress[p.problemId];
+          return !remoteP || p.updatedAt > remoteP.updatedAt;
+        });
+        if (toPush.length > 0) {
+          pushOps.push(async () => {
+            await this.remote!.saveMany(toPush);
+            this.local.clearDirty('progress', at);
+          });
+        } else {
+          this.local.clearDirty('progress', at);
+        }
+      }
+
+      if (dirty.contests) {
+        const at = dirty.contests;
+        const remoteById = new Map(remoteState.contests.map((c) => [c.id, c]));
+        const toPush = baseMerged.contests.filter((c) => {
+          const remoteC = remoteById.get(c.id);
+          return !remoteC || c.updatedAt > remoteC.updatedAt;
+        });
+        if (toPush.length > 0) {
+          pushOps.push(async () => {
+            if (this.remote!.saveContests) {
+              await this.remote!.saveContests(toPush);
+            } else {
+              await Promise.all(toPush.map((c) => this.remote!.saveEntity('contest', c)));
+            }
+            this.local.clearDirty('contests', at);
+          });
+        } else {
+          this.local.clearDirty('contests', at);
+        }
+      }
+
+      const merged: UserState = {
+        ...baseMerged,
+        plan: resolvedPlan,
+        profile: resolvedProfile,
+        settings: resolvedSettings,
+      };
+
       const changed = !isDeepEqual(latestLocal, merged);
       if (changed) {
         await this.local.writeAll(merged);
       }
+
+      if (pushOps.length > 0) {
+        await Promise.allSettled(pushOps.map((fn) => fn()));
+      }
+
       this.emit('synced');
       return { state: changed ? merged : latestLocal, changed };
     } catch {
@@ -334,23 +501,49 @@ export class SyncingAdapter implements StorageAdapter {
 
   async saveProblem(p: ProblemProgress): Promise<void> {
     await this.local.saveProblem(p);
-    this.enqueue(() => this.remote!.saveProblem(p), {
-      coalesceKey: `problem:${p.problemId}`,
-    });
+    if (!this.remote) {
+      this.emit('local');
+      return;
+    }
+    const at = Date.now();
+    this.local.markDirty('progress', at);
+    this.enqueue(
+      async () => {
+        await this.remote!.saveProblem(p);
+        this.local.clearDirty('progress', at);
+      },
+      { coalesceKey: `problem:${p.problemId}` }
+    );
   }
 
   async saveMany(ps: ProblemProgress[]): Promise<void> {
     if (ps.length === 0) return;
     await this.local.saveMany(ps);
+    if (!this.remote) {
+      this.emit('local');
+      return;
+    }
+    const at = Date.now();
+    this.local.markDirty('progress', at);
     if (ps.length === 1) {
       const p = ps[0]!;
-      this.enqueue(() => this.remote!.saveMany([p]), {
-        coalesceKey: `problem:${p.problemId}`,
-      });
+      this.enqueue(
+        async () => {
+          await this.remote!.saveMany([p]);
+          this.local.clearDirty('progress', at);
+        },
+        { coalesceKey: `problem:${p.problemId}` }
+      );
       return;
     }
     const keys = new Set(ps.map((p) => `problem:${p.problemId}`));
-    this.enqueue(() => this.remote!.saveMany(ps), { supersedingKeys: keys });
+    this.enqueue(
+      async () => {
+        await this.remote!.saveMany(ps);
+        this.local.clearDirty('progress', at);
+      },
+      { supersedingKeys: keys }
+    );
   }
 
   async saveContests(contests: ContestEntry[]): Promise<void> {
@@ -360,12 +553,15 @@ export class SyncingAdapter implements StorageAdapter {
       this.emit('local');
       return;
     }
+    const at = Date.now();
+    this.local.markDirty('contests', at);
     const runBatch = async () => {
       if (this.remote!.saveContests) {
         await this.remote!.saveContests(contests);
       } else {
         await Promise.all(contests.map((c) => this.remote!.saveEntity('contest', c)));
       }
+      this.local.clearDirty('contests', at);
     };
     if (contests.length === 1) {
       const c = contests[0]!;
@@ -378,9 +574,20 @@ export class SyncingAdapter implements StorageAdapter {
 
   async saveSettings(s: UserSettings): Promise<void> {
     await this.local.saveSettings(s);
-    this.enqueue(() => this.remote!.saveSettings(s), {
-      coalesceKey: 'settings',
-    });
+    if (!this.remote) {
+      this.emit('local');
+      return;
+    }
+    this.local.flushNow();
+    const at = Date.now();
+    this.local.markDirty('settings', at);
+    this.enqueue(
+      async () => {
+        await this.remote!.saveSettings(s);
+        this.local.clearDirty('settings', at);
+      },
+      { coalesceKey: 'settings', immediate: true }
+    );
   }
 
   async saveReviewEvent(problemId: string, entry: ReviewHistoryEntry): Promise<void> {
@@ -390,9 +597,38 @@ export class SyncingAdapter implements StorageAdapter {
 
   async saveEntity(kind: EntityKind, e: unknown): Promise<void> {
     await this.local.saveEntity(kind, e);
-    this.enqueue(() => this.remote!.saveEntity(kind, e), {
-      coalesceKey: getEntityCoalesceKey(kind, e),
-    });
+    if (!this.remote) {
+      this.emit('local');
+      return;
+    }
+    const isImmediate = kind === 'profile' || kind === 'plan';
+    const dirtyKey =
+      kind === 'profile'
+        ? 'profile'
+        : kind === 'plan'
+          ? 'plan'
+          : kind === 'contest'
+            ? 'contests'
+            : null;
+    if (isImmediate) {
+      this.local.flushNow();
+    }
+    const at = Date.now();
+    if (dirtyKey) {
+      this.local.markDirty(dirtyKey, at);
+    }
+    this.enqueue(
+      async () => {
+        await this.remote!.saveEntity(kind, e);
+        if (dirtyKey) {
+          this.local.clearDirty(dirtyKey, at);
+        }
+      },
+      {
+        coalesceKey: getEntityCoalesceKey(kind, e),
+        immediate: isImmediate,
+      }
+    );
   }
 
   async deleteEntity(kind: EntityKind, id: string): Promise<void> {
@@ -420,13 +656,17 @@ export class SyncingAdapter implements StorageAdapter {
     return res;
   }
 
-  async wipe(): Promise<void> {
+  async wipeLocalOnly(): Promise<void> {
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
     }
     this.queue = this.flushing && this.queue.length > 0 ? [this.queue[0]!] : [];
     await this.local.wipe();
+  }
+
+  async wipe(): Promise<void> {
+    await this.wipeLocalOnly();
     if (this.remote) {
       await this.remote.wipe();
     }

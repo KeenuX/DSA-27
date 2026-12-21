@@ -40,31 +40,31 @@ export default function AuthCallbackPage() {
       }
 
       const code = params.get('code');
-      if (code) {
-        const { error } = await sb.auth.exchangeCodeForSession(code);
-        if (error) {
-          // If the user is already signed in (e.g. code exchanged in another tab or reload),
-          // continue straight into the app instead of showing a misleading PKCE error.
-          const { data: existing } = await sb.auth.getSession();
-          if (!existing.session) {
-            if (active) {
-              setStatus('error');
-              setErrorMsg(
-                error.message.includes('PKCE code verifier')
-                  ? 'Your email was likely confirmed, or the link opened in a different browser. Please sign in with your email and password.'
-                  : error.message
-              );
+      // GoTrueClient runs with detectSessionInUrl: true and exchanges ?code= inside
+      // initialize(). Check getSession() first so we never double-consume the single-use
+      // PKCE code; only exchange manually if no session was established automatically.
+      const { data: initialData, error: initialErr } = await sb.auth.getSession();
+      if (!initialData.session) {
+        if (code) {
+          const { error } = await sb.auth.exchangeCodeForSession(code);
+          if (error) {
+            const { data: existing } = await sb.auth.getSession();
+            if (!existing.session) {
+              if (active) {
+                setStatus('error');
+                setErrorMsg(
+                  error.message.includes('PKCE code verifier')
+                    ? 'Your email was likely confirmed, or the link opened in a different browser. Please sign in with your email and password.'
+                    : error.message
+                );
+              }
+              return;
             }
-            return;
           }
-        }
-      } else {
-        // Trigger session check for hash/magic-link/implicit callbacks
-        const { error } = await sb.auth.getSession();
-        if (error) {
+        } else if (initialErr) {
           if (active) {
             setStatus('error');
-            setErrorMsg(error.message);
+            setErrorMsg(initialErr.message);
           }
           return;
         }

@@ -4,6 +4,7 @@ import type {
   ContestEntry,
   ExportBundle,
   ProblemProgress,
+  ProfileMeta,
   ReviewHistoryEntry,
   StudyLogEntry,
   UserSettings,
@@ -110,6 +111,82 @@ function pickNewer<T extends { updatedAt: string }>(a?: T, b?: T): T | undefined
   return b.updatedAt > a.updatedAt ? b : a;
 }
 
+function pickNewerIso(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return b > a ? b : a;
+}
+
+/**
+ * Merges two ProfileMeta objects without letting empty strings, missing `0002`
+ * columns (`undefined`), or older sync timestamps overwrite valid handles/stats.
+ * When timestamps tie, `incoming` takes precedence for non-empty values.
+ */
+export function mergeProfiles(local: ProfileMeta, incoming: ProfileMeta): ProfileMeta {
+  const localLc = local.lcUsername.trim();
+  const incLc = incoming.lcUsername.trim();
+  const sameLc =
+    localLc.length > 0 && incLc.length > 0 && localLc.toLowerCase() === incLc.toLowerCase();
+
+  const localCf = local.cfHandle.trim();
+  const incCf = incoming.cfHandle.trim();
+  const sameCf =
+    localCf.length > 0 && incCf.length > 0 && localCf.toLowerCase() === incCf.toLowerCase();
+
+  const lcIncomingNewer =
+    Boolean(incoming.lastLcSyncedAt) &&
+    (!local.lastLcSyncedAt || incoming.lastLcSyncedAt! >= local.lastLcSyncedAt);
+  const lcLocalNewer =
+    Boolean(local.lastLcSyncedAt) &&
+    (!incoming.lastLcSyncedAt || local.lastLcSyncedAt! > incoming.lastLcSyncedAt);
+
+  const lcPrimary = lcLocalNewer ? local : incoming;
+  const lcSecondary = lcLocalNewer ? incoming : local;
+  const preserveLcSecondary = lcIncomingNewer || lcLocalNewer ? sameLc || !lcPrimary.lastLcSyncedAt : true;
+
+  const cfIncomingNewer =
+    Boolean(incoming.lastCfSyncedAt) &&
+    (!local.lastCfSyncedAt || incoming.lastCfSyncedAt! >= local.lastCfSyncedAt);
+  const cfLocalNewer =
+    Boolean(local.lastCfSyncedAt) &&
+    (!incoming.lastCfSyncedAt || local.lastCfSyncedAt! > incoming.lastCfSyncedAt);
+
+  const cfPrimary = cfLocalNewer ? local : incoming;
+  const cfSecondary = cfLocalNewer ? incoming : local;
+  const preserveCfSecondary = cfIncomingNewer || cfLocalNewer ? sameCf || !cfPrimary.lastCfSyncedAt : true;
+
+  return {
+    username: incoming.username.trim() ? incoming.username : local.username,
+    lcUsername: incLc ? incoming.lcUsername : local.lcUsername,
+    cfHandle: incCf ? incoming.cfHandle : local.cfHandle,
+    lcTotalSolved:
+      lcIncomingNewer || lcLocalNewer
+        ? lcPrimary.lcTotalSolved || (preserveLcSecondary ? lcSecondary.lcTotalSolved : 0)
+        : Math.max(local.lcTotalSolved, incoming.lcTotalSolved),
+    lcEasySolved:
+      lcPrimary.lcEasySolved ?? (preserveLcSecondary ? lcSecondary.lcEasySolved : undefined),
+    lcMediumSolved:
+      lcPrimary.lcMediumSolved ?? (preserveLcSecondary ? lcSecondary.lcMediumSolved : undefined),
+    lcHardSolved:
+      lcPrimary.lcHardSolved ?? (preserveLcSecondary ? lcSecondary.lcHardSolved : undefined),
+    lcContestsCount:
+      lcIncomingNewer || lcLocalNewer
+        ? lcPrimary.lcContestsCount || (preserveLcSecondary ? lcSecondary.lcContestsCount : 0)
+        : Math.max(local.lcContestsCount, incoming.lcContestsCount),
+    lcRating: lcPrimary.lcRating ?? (preserveLcSecondary ? lcSecondary.lcRating : undefined),
+    cfRating:
+      cfIncomingNewer || cfLocalNewer
+        ? cfPrimary.cfRating || (preserveCfSecondary ? cfSecondary.cfRating : 0)
+        : Math.max(local.cfRating, incoming.cfRating),
+    cfMaxRating:
+      cfPrimary.cfMaxRating ?? (preserveCfSecondary ? cfSecondary.cfMaxRating : undefined),
+    cfRank: cfPrimary.cfRank ?? (preserveCfSecondary ? cfSecondary.cfRank : undefined),
+    lastSyncedAt: pickNewerIso(local.lastSyncedAt, incoming.lastSyncedAt),
+    lastLcSyncedAt: pickNewerIso(local.lastLcSyncedAt, incoming.lastLcSyncedAt),
+    lastCfSyncedAt: pickNewerIso(local.lastCfSyncedAt, incoming.lastCfSyncedAt),
+  };
+}
+
 export function mergeUserStates(local: UserState, incoming: UserState): UserState {
   const progress: Record<string, ProblemProgress> = {};
   const allProblemIds = new Set([...Object.keys(local.progress), ...Object.keys(incoming.progress)]);
@@ -189,13 +266,7 @@ export function mergeUserStates(local: UserState, incoming: UserState): UserStat
     checklistOverrides: { ...local.checklistOverrides, ...incoming.checklistOverrides },
     activityDays,
     plan: incoming.plan.startDate ? incoming.plan : local.plan,
-    profile: {
-      ...local.profile,
-      ...incoming.profile,
-      lcTotalSolved: Math.max(local.profile.lcTotalSolved, incoming.profile.lcTotalSolved),
-      lcContestsCount: Math.max(local.profile.lcContestsCount, incoming.profile.lcContestsCount),
-      cfRating: Math.max(local.profile.cfRating, incoming.profile.cfRating),
-    },
+    profile: mergeProfiles(local.profile, incoming.profile),
     settings: { ...local.settings, ...incoming.settings },
     unlockedAchievements,
   };
