@@ -36,7 +36,10 @@ export function FontPicker({ value, onChange }: FontPickerProps) {
             <div className="min-w-0">
               <div
                 className="truncate text-base font-medium text-zinc-950 dark:text-zinc-50"
-                style={{ fontFamily: font.previewFontFamily }}
+                style={{
+                  fontFamily: font.previewFontFamily,
+                  fontSizeAdjust: font.id === 'itim' ? 0.592 : 'none',
+                }}
               >
                 {font.sample}
               </div>
