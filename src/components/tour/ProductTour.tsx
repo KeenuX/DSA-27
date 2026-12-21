@@ -305,7 +305,7 @@ export function ProductTour() {
 
         {/* Top row: Step count + close */}
         <div className="mb-3 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#ffa116]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#ffa116]">
             <Sparkles className="h-3 w-3" />
             Step {stepIdx + 1} of {TOUR_STEPS.length}
           </span>
@@ -371,7 +371,7 @@ export function ProductTour() {
             <button
               type="button"
               onClick={() => closeTour(true)}
-              className="px-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+              className="px-1.5 font-mono text-[10px] font-semibold text-zinc-500 transition-colors hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
             >
               Skip
             </button>

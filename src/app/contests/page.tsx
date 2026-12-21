@@ -177,7 +177,7 @@ export default function ContestsPage() {
                 className="rounded-xl border border-zinc-200 p-3.5 space-y-2 dark:border-zinc-800"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-zinc-500">
+                  <span className="text-xs font-bold text-zinc-500">
                     Stage {st.stage}
                   </span>
                   <Badge className={style.className}>{st.range}</Badge>

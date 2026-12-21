@@ -180,7 +180,7 @@ const CleanProblemRow = React.memo(function CleanProblemRow({
         {problem.req === 'M' && (
           <span
             title="Mandatory"
-            className="hidden shrink-0 font-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-400 md:inline-block dark:text-zinc-500"
+            className="hidden shrink-0 font-mono text-[9px] font-semibold text-zinc-400 md:inline-block dark:text-zinc-500"
           >
             M
           </span>
@@ -688,7 +688,7 @@ export function RoadmapTracker() {
             {filtersOpen && (
               <div className="apple-glass-overlay expand-surface absolute right-0 top-[calc(100%+8px)] z-50 w-[min(20rem,calc(100vw-2rem))] rounded-[8px] border p-4 space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                  <span className="font-mono text-[10px] font-bold text-zinc-500">
                     Filter Problems
                   </span>
                   {activeFilterCount > 0 && (
@@ -704,7 +704,7 @@ export function RoadmapTracker() {
 
                 {/* Status */}
                 <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <div className="font-mono text-[10px] text-zinc-400">
                     Status
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -722,7 +722,7 @@ export function RoadmapTracker() {
                         type="button"
                         onClick={() => setStatusFilter(val)}
                         className={cn(
-                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer',
                           statusFilter === val
                             ? 'border-[#ffa116] bg-[#ffa116] text-zinc-950'
                             : 'border-zinc-900/15 text-zinc-600 hover:border-zinc-900/30 dark:border-white/14 dark:text-zinc-300 dark:hover:border-white/30'
@@ -736,7 +736,7 @@ export function RoadmapTracker() {
 
                 {/* LC Difficulty */}
                 <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <div className="font-mono text-[10px] text-zinc-400">
                     LC Difficulty
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -753,7 +753,7 @@ export function RoadmapTracker() {
                         type="button"
                         onClick={() => setDiffFilter(val)}
                         className={cn(
-                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer',
                           diffFilter === val
                             ? 'border-[#ffa116] bg-[#ffa116] text-zinc-950'
                             : 'border-zinc-900/15 text-zinc-600 hover:border-zinc-900/30 dark:border-white/14 dark:text-zinc-300 dark:hover:border-white/30'
@@ -767,7 +767,7 @@ export function RoadmapTracker() {
 
                 {/* Level */}
                 <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <div className="font-mono text-[10px] text-zinc-400">
                     Level
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -784,7 +784,7 @@ export function RoadmapTracker() {
                         type="button"
                         onClick={() => setLevelFilter(val)}
                         className={cn(
-                          'doherty-press rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                          'doherty-press rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer',
                           levelFilter === val
                             ? 'border-[#ffa116] bg-[#ffa116] text-zinc-950'
                             : 'border-zinc-900/15 text-zinc-600 hover:border-zinc-900/30 dark:border-white/14 dark:text-zinc-300 dark:hover:border-white/30'
@@ -798,7 +798,7 @@ export function RoadmapTracker() {
 
                 {/* CF Rating */}
                 <div className="space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <div className="font-mono text-[10px] text-zinc-400">
                     CF Rating
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -817,7 +817,7 @@ export function RoadmapTracker() {
                         type="button"
                         onClick={() => setCfBand(val)}
                         className={cn(
-                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer',
                           cfBand === val
                             ? 'border-[#ffa116] bg-[#ffa116] text-zinc-950'
                             : 'border-zinc-900/15 text-zinc-600 hover:border-zinc-900/30 dark:border-white/14 dark:text-zinc-300 dark:hover:border-white/30'
@@ -845,7 +845,7 @@ export function RoadmapTracker() {
                         type="button"
                         onClick={() => setter((v) => !v)}
                         className={cn(
-                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                          'doherty-press rounded-[5px] border px-2 py-1 font-mono text-[10px] font-semibold transition-colors cursor-pointer',
                           active
                             ? 'border-[#00b8a3] bg-[#00b8a3]/18 text-[#00b8a3]'
                             : 'border-zinc-900/15 text-zinc-500 hover:border-zinc-900/30 dark:border-white/14 dark:text-zinc-400'
@@ -1061,7 +1061,7 @@ export function RoadmapTracker() {
         >
           {/* Step 0 */}
           <div className="mb-3">
-            <div className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+            <div className="px-2.5 pb-1 font-mono text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">
               Start
             </div>
             {STEPS[0] && renderSidebarStepRow(STEPS[0])}
@@ -1076,7 +1076,7 @@ export function RoadmapTracker() {
             return (
               <div key={ph.phase} className="mb-3 last:mb-0">
                 <div className="flex items-center justify-between px-2.5 pb-1 pt-1">
-                  <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+                  <span className="truncate font-mono text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">
                     P{ph.phase} · {ph.title.replace(/^Phase \d+:\s*/i, '')}
                   </span>
                   {phStat && phStat.total > 0 && (
@@ -1099,7 +1099,7 @@ export function RoadmapTracker() {
           <div className="border-b border-zinc-900/10 px-5 py-4 dark:border-white/[0.08]">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">
                   <span>{activePhase ? `Phase ${activePhase.phase}` : 'Prerequisites'}</span>
                   <ChevronRight className="h-3 w-3" />
                   <span className="text-[#ffa116]">Step {activeStepDef.step}</span>
@@ -1130,7 +1130,7 @@ export function RoadmapTracker() {
                   <Link
                     key={ref.href}
                     href={ref.href}
-                    className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#ffa116] hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#ffa116] hover:underline"
                   >
                     {ref.label} →
                   </Link>
@@ -1183,7 +1183,7 @@ export function RoadmapTracker() {
               {/* LeetCode Group */}
               {activeLcProblems.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between border-b border-zinc-900/8 bg-zinc-900/[0.025] px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-400">
+                  <div className="flex items-center justify-between border-b border-zinc-900/8 bg-zinc-900/[0.025] px-4 py-1.5 font-mono text-[10px] font-semibold text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-400">
                     <span>LeetCode</span>
                     <span>{activeLcProblems.length}</span>
                   </div>
@@ -1206,7 +1206,7 @@ export function RoadmapTracker() {
               {/* Codeforces Group */}
               {activeCfProblems.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between border-y border-zinc-900/8 bg-zinc-900/[0.025] px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 first:border-t-0 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-400">
+                  <div className="flex items-center justify-between border-y border-zinc-900/8 bg-zinc-900/[0.025] px-4 py-1.5 font-mono text-[10px] font-semibold text-zinc-500 first:border-t-0 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-400">
                     <span>Codeforces</span>
                     <span>{activeCfProblems.length}</span>
                   </div>

@@ -3,13 +3,13 @@ import { LandingCtas } from '@/components/home/LandingCtas';
 import { AppLogo } from '@/components/ui/logo';
 
 const COVERAGE_ITEMS = [
-  { label: '28 STEPS', accent: 'text-[#ffa116]' },
-  { label: '171 LEETCODE', accent: 'text-zinc-800 dark:text-zinc-200' },
-  { label: '66 CODEFORCES', accent: 'text-zinc-800 dark:text-zinc-200' },
-  { label: '13 LAB DS', accent: 'text-[#00b8a3]' },
-  { label: '5 ASSESSMENTS', accent: 'text-zinc-800 dark:text-zinc-200' },
+  { label: '28 Steps', accent: 'text-[#ffa116]' },
+  { label: '171 LeetCode', accent: 'text-zinc-800 dark:text-zinc-200' },
+  { label: '66 Codeforces', accent: 'text-zinc-800 dark:text-zinc-200' },
+  { label: '13 Lab DS', accent: 'text-[#00b8a3]' },
+  { label: '5 Assessments', accent: 'text-zinc-800 dark:text-zinc-200' },
   { label: 'D3–D30 SRS', accent: 'text-zinc-800 dark:text-zinc-200' },
-  { label: 'OFFLINE READY', accent: 'text-[#00b8a3]' },
+  { label: 'Offline Ready', accent: 'text-[#00b8a3]' },
 ];
 
 export default function LandingPage() {
@@ -22,7 +22,7 @@ export default function LandingPage() {
           <div className="apple-glass flex h-16 w-16 items-center justify-center rounded-2xl border p-2.5 sm:h-[72px] sm:w-[72px]">
             <AppLogo size={46} />
           </div>
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
             Java · 27-Step
           </span>
         </div>
@@ -35,7 +35,7 @@ export default function LandingPage() {
           <div className="apple-glass flex h-14 w-14 items-center justify-center rounded-xl border text-[#ffa116]">
             <Code2 className="h-7 w-7 stroke-[2]" />
           </div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
             LeetCode
           </span>
         </div>
@@ -48,7 +48,7 @@ export default function LandingPage() {
           <div className="apple-glass flex h-14 w-14 items-center justify-center rounded-xl border text-[#3b82f6]">
             <Trophy className="h-7 w-7 stroke-[2]" />
           </div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
             Codeforces
           </span>
         </div>
@@ -61,7 +61,7 @@ export default function LandingPage() {
           <div className="apple-glass flex h-13 w-13 items-center justify-center rounded-xl border text-[#ff375f]">
             <Repeat2 className="h-6 w-6 stroke-[2]" />
           </div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
             D3–D30 SRS
           </span>
         </div>
@@ -74,7 +74,7 @@ export default function LandingPage() {
           <div className="apple-glass flex h-13 w-13 items-center justify-center rounded-xl border text-[#00b8a3]">
             <Cpu className="h-6 w-6 stroke-[2]" />
           </div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
             13-DS Lab
           </span>
         </div>
@@ -112,13 +112,13 @@ export default function LandingPage() {
 
       {/* Bottom Coverage Strip (mirroring reference template's footer trust row) */}
       <section className="mx-auto mt-10 w-full max-w-5xl border-t border-zinc-900/14 pt-8 text-center dark:border-white/14">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-900 dark:text-zinc-100">
+        <p className="font-mono text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
           Everything Inside The Tracker
         </p>
         <p className="mx-auto mt-1.5 max-w-md text-xs text-zinc-500 dark:text-zinc-400">
           Curated problems, live platform stats, timed assessments, and daily review queues.
         </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-mono text-xs font-bold tracking-[0.1em]">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-mono text-xs font-bold">
           {COVERAGE_ITEMS.map((item) => (
             <span key={item.label} className={item.accent}>
               {item.label}

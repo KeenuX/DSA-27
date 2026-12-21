@@ -24,6 +24,7 @@ export function createDefaultSettings(): UserSettings {
   return {
     theme: 'dark',
     accentTheme: 'amber',
+    font: 'itim',
     defaultPlatform: 'both',
     showOptional: true,
     compactDensity: false,

@@ -326,7 +326,7 @@ export function ProblemDetailDrawer() {
           {/* Why Solve This */}
           {problem.why && (
             <div className="rounded-xl border border-[#ffa116]/30 bg-[#ffa116]/10 p-3.5 text-sm">
-              <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#b56b00] dark:text-[#ffa116]">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#b56b00] dark:text-[#ffa116]">
                 <Lightbulb className="h-3.5 w-3.5" />
                 Why Solve This
               </div>
@@ -336,7 +336,7 @@ export function ProblemDetailDrawer() {
 
           {/* Status selector */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <label className="text-xs font-semibold text-zinc-500">
               Status (Attempts: {progress?.attempts ?? 0})
             </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -373,7 +373,7 @@ export function ProblemDetailDrawer() {
           {/* 4-Stage DP Mastery for Steps 26 & 27 */}
           {isDpStep && (
             <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <div className="mb-2 text-xs font-semibold text-zinc-500">
                 Four-Stage DP Mastery
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -519,7 +519,7 @@ export function ProblemDetailDrawer() {
           {/* Markdown Notes */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label className="text-xs font-semibold text-zinc-500">
                 Notes (Markdown)
               </label>
               <div className="flex rounded-lg border border-zinc-200 p-0.5 text-xs dark:border-zinc-800">
@@ -567,7 +567,7 @@ export function ProblemDetailDrawer() {
           {/* Solution Code & GitHub Link */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="drawer-code" className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label htmlFor="drawer-code" className="text-xs font-semibold text-zinc-500">
                 Solution Code
               </label>
               <AppSelect<'java' | 'cpp' | 'python'>

@@ -46,7 +46,7 @@ export function Modal({
       >
         <div className="mb-4 flex items-start justify-between gap-4 border-b border-zinc-900/12 pb-3 dark:border-white/12">
           <div>
-            <h2 className="text-base font-bold uppercase tracking-wide text-zinc-950 dark:text-zinc-50">
+            <h2 className="text-base font-bold text-zinc-950 dark:text-zinc-50">
               {title}
             </h2>
             {description && (

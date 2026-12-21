@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, Cookie, ShieldCheck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   ACCENT_COOKIE_NAME,
+  FONT_COOKIE_NAME,
   getCookieConsent,
   setCookieConsent,
   setPreferenceCookie,
@@ -26,6 +27,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
 
   const theme = useTrackerStore((s) => s.state.settings.theme);
   const accentTheme = useTrackerStore((s) => s.state.settings.accentTheme);
+  const appFont = useTrackerStore((s) => s.state.settings.font);
 
   React.useEffect(() => {
     setMounted(true);
@@ -41,6 +43,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
     if (choice === 'all') {
       if (theme) setPreferenceCookie(THEME_COOKIE_NAME, theme);
       if (accentTheme) setPreferenceCookie(ACCENT_COOKIE_NAME, accentTheme);
+      if (appFont) setPreferenceCookie(FONT_COOKIE_NAME, appFont);
     }
     setExpanded(false);
     onClose?.();
@@ -59,7 +62,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
           </div>
           <div>
             <h2 className="text-sm font-semibold leading-tight">Cookie &amp; Session Storage</h2>
-            <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <p className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
               {consent === 'all'
                 ? 'All cookies enabled'
                 : consent === 'essential'
@@ -82,7 +85,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
 
       <p className="mt-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
         We use essential cookies to keep you signed in reliably across restarts, and optional
-        preference cookies for your theme, accent color, and last visited page. No ads or tracking
+        preference cookies for your theme, accent color, font, and last visited page. No ads or tracking
         cookies.
       </p>
 
@@ -114,7 +117,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
               Preferences (Optional)
             </p>
             <p className="text-zinc-600 dark:text-zinc-400">
-              <code>dsa27_theme</code>, <code>dsa27_accent</code>, and{' '}
+              <code>dsa27_theme</code>, <code>dsa27_accent</code>, <code>dsa27_font</code>, and{' '}
               <code>dsa27_return_to</code> (last visited page). Progress stays in{' '}
               <code>localStorage</code> / <code>IndexedDB</code> and Supabase.
             </p>
@@ -126,7 +129,7 @@ export function CookieBox({ open = false, onClose }: CookieBoxProps) {
         <Link
           href="/privacy"
           prefetch={false}
-          className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="font-mono text-[10px] text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           Privacy
         </Link>

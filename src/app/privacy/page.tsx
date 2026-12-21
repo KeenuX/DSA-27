@@ -44,6 +44,12 @@ const COOKIE_ROWS = [
     duration: 'Up to 400 days',
   },
   {
+    name: 'dsa27_font',
+    type: 'Preference',
+    purpose: 'Remembers your selected typography preference (Itim or Inter & Mono).',
+    duration: 'Up to 400 days',
+  },
+  {
     name: 'dsa27_return_to',
     type: 'Preference',
     purpose: 'Remembers the last non-auth page you visited so signing in returns you there.',
@@ -56,7 +62,7 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-1.5">
         <h1 className="text-2xl font-bold tracking-tight">Privacy &amp; Data Storage</h1>
-        <p className="font-mono text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
           Last updated: December 19, 2026
         </p>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">
@@ -127,8 +133,8 @@ export default function PrivacyPage() {
                       <span
                         className={
                           row.type === 'Essential'
-                            ? 'rounded-md bg-[#00b8a3]/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#008f7e] dark:text-[#00d4bd]'
-                            : 'rounded-md bg-zinc-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                            ? 'rounded-md bg-[#00b8a3]/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#008f7e] dark:text-[#00d4bd]'
+                            : 'rounded-md bg-zinc-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                         }
                       >
                         {row.type}

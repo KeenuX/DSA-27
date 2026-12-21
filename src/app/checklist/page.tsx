@@ -112,12 +112,12 @@ export default function ChecklistPage() {
                       {item.label}
                     </span>
                     {item.autoDerivable && !hasOverride && (
-                      <span className="font-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+                      <span className="font-mono text-[9px] font-semibold text-zinc-400">
                         auto
                       </span>
                     )}
                     {item.autoDerivable && hasOverride && (
-                      <span className="font-mono text-[9px] font-semibold uppercase tracking-wider text-[#ffa116]">
+                      <span className="font-mono text-[9px] font-semibold text-[#ffa116]">
                         manual
                       </span>
                     )}
@@ -141,7 +141,7 @@ export default function ChecklistPage() {
                   type="button"
                   onClick={() => setChecklistOverride(item.key, undefined)}
                   title="Reset to automatic status"
-                  className="doherty-press inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-zinc-900/14 px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 hover:border-[#ffa116] hover:text-[#ffa116] dark:border-white/14 cursor-pointer"
+                  className="doherty-press inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-zinc-900/14 px-2 py-1 font-mono text-[10px] font-semibold text-zinc-500 hover:border-[#ffa116] hover:text-[#ffa116] dark:border-white/14 cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Auto

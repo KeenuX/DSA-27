@@ -223,7 +223,7 @@ export default function TodayPage() {
             <button
               type="button"
               onClick={toggleMaintenanceMode}
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--accent-text)] cursor-pointer"
             >
               <PlayCircle className="h-3.5 w-3.5" />
               Paused · Resume
@@ -246,7 +246,7 @@ export default function TodayPage() {
         <div className="apple-glass expand-surface rounded-[8px] border p-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
-              <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              <label className="block font-mono text-[10px] font-semibold text-zinc-500">
                 Study Pace
               </label>
               <AppSelect<PlanType>
@@ -263,7 +263,7 @@ export default function TodayPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="today-start-date"
-                className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500"
+                className="block font-mono text-[10px] font-semibold text-zinc-500"
               >
                 Plan Start Date
               </label>
@@ -277,7 +277,7 @@ export default function TodayPage() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              <span className="block font-mono text-[10px] font-semibold text-zinc-500">
                 Taking a Break?
               </span>
               <Button
@@ -302,7 +302,7 @@ export default function TodayPage() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+              <span className="block font-mono text-[10px] font-semibold text-zinc-500">
                 Calendar Sync
               </span>
               <Button
@@ -340,13 +340,13 @@ export default function TodayPage() {
           />
 
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            <span className="font-mono text-[10px] font-semibold text-zinc-500">
               Your Progress
             </span>
             {!plan.maintenanceMode && (
               <span
                 className={cn(
-                  'rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
+                  'rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-bold',
                   statusCls
                 )}
               >
@@ -378,7 +378,7 @@ export default function TodayPage() {
                 <span className="text-zinc-400"> · </span>
                 {remainingMandatory} left
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-text)]">
+              <p className="font-mono text-[10px] text-[var(--accent-text)]">
                 Active: Phase {activePhaseNum}
               </p>
             </div>
@@ -401,7 +401,7 @@ export default function TodayPage() {
                     title={`Phase ${ph}: ${phSolved}/${phTotal} required (${phPct}%)`}
                     className="group space-y-1"
                   >
-                    <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-wider">
+                    <div className="flex items-center justify-between font-mono text-[9px]">
                       <span
                         className={cn(
                           'font-bold transition-colors group-hover:text-[var(--accent-text)]',
@@ -443,7 +443,7 @@ export default function TodayPage() {
           />
 
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+            <span className="font-mono text-[10px] font-semibold text-zinc-500">
               Time Studied
             </span>
             <span className="rounded-[5px] border border-zinc-900/14 bg-zinc-900/[0.04] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-zinc-600 dark:border-white/12 dark:bg-white/[0.05] dark:text-zinc-300">
@@ -553,7 +553,7 @@ export default function TodayPage() {
 
         {/* Compact Revisions Rail */}
         <section className="apple-glass flex flex-col justify-between rounded-[8px] border p-5 lg:col-span-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+          <span className="font-mono text-[10px] font-semibold text-zinc-500">
             Revisions Due
           </span>
           <div className="my-4 space-y-1">
@@ -612,7 +612,7 @@ export default function TodayPage() {
               </div>
               <Link
                 href="/roadmap"
-                className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)] hover:underline"
+                className="font-mono text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
               >
                 Full roadmap →
               </Link>
@@ -716,7 +716,7 @@ export default function TodayPage() {
             <Calendar className="h-4 w-4 text-[var(--accent)]" />
             Full Schedule · {planMeta.durationLabel}
           </h2>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+          <span className="font-mono text-[10px] text-zinc-500">
             {planMeta.label}
           </span>
         </div>
@@ -724,7 +724,7 @@ export default function TodayPage() {
         <div className="no-scrollbar overflow-x-auto px-5 py-2">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-zinc-900/10 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:border-white/[0.08]">
+              <tr className="border-b border-zinc-900/10 font-mono text-[10px] text-zinc-400 dark:border-white/[0.08]">
                 <th className="py-2 pr-4">Phase</th>
                 <th className="py-2 pr-4">Weeks</th>
                 <th className="py-2 pr-4">Dates</th>
@@ -759,7 +759,7 @@ export default function TodayPage() {
                   <td className="py-2.5 text-right">
                     <span
                       className={cn(
-                        'font-mono text-[10px] font-semibold uppercase tracking-wider',
+                        'font-mono text-[10px] font-semibold',
                         t.status === 'done' && 'text-[#00b8a3]',
                         t.status === 'in_progress' && 'text-[var(--accent-text)]',
                         t.status === 'behind' && 'text-[#ff375f]',

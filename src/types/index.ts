@@ -157,10 +157,12 @@ export interface ProfileMeta {
 }
 
 export type AccentTheme = 'amber' | 'sage' | 'cobalt' | 'terracotta';
+export type AppFont = 'itim' | 'classic';
 
 export interface UserSettings {
   theme: 'system' | 'light' | 'dark';
   accentTheme?: AccentTheme;
+  font?: AppFont;
   defaultPlatform: 'both' | 'lc' | 'cf';
   showOptional: boolean;
   compactDensity: boolean;

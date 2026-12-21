@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { PlatformConnectorsCard } from '@/components/connectors/PlatformConnectorsCard';
+import { FontPicker } from '@/components/profile/FontPicker';
 import { ThemePicker } from '@/components/profile/ThemePicker';
 import { LAUNCH_TOUR_EVENT } from '@/components/tour/ProductTour';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ import { SyncedCheckBadge } from '@/components/ui/synced-check';
 import { PROFILE_AVATARS } from '@/data/avatars';
 import { UI_STRINGS } from '@/data/i18n';
 import { PROBLEMS } from '@/data/problems';
-import { DEFAULT_ACCENT_THEME } from '@/data/themes';
+import { DEFAULT_ACCENT_THEME, DEFAULT_APP_FONT } from '@/data/themes';
 import { computeRoadmapStats } from '@/lib/stats/progress';
 import { exportBundleSchema } from '@/lib/storage/migrations';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/storage/supabase';
@@ -73,6 +74,7 @@ export default function ProfilePage() {
   const [lcUsername, setLcUsername] = React.useState(profile.lcUsername);
   const [cfHandle, setCfHandle] = React.useState(profile.cfHandle);
   const currentAccent: AccentTheme = settings.accentTheme ?? DEFAULT_ACCENT_THEME;
+  const currentFont = settings.font ?? DEFAULT_APP_FONT;
   const [editPlan, setEditPlan] = React.useState<PlanType>(plan.plan);
   const [editAvatar, setEditAvatar] = React.useState<string>(settings.avatar ?? '');
   const [editAccent, setEditAccent] = React.useState<AccentTheme>(currentAccent);
@@ -409,7 +411,7 @@ export default function ProfilePage() {
             { label: 'CF Rating', value: profile.cfRating ? String(profile.cfRating) : 'Unrated', accent: 'text-[#00b8a3]' },
           ].map((stat) => (
             <div key={stat.label} className="px-5 py-3.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="font-mono text-[10px] font-semibold text-zinc-400">
                 {stat.label}
               </div>
               <div className={cn('mt-0.5 font-mono text-lg font-bold tabular-nums', stat.accent)}>
@@ -433,7 +435,7 @@ export default function ProfilePage() {
             type="button"
             onClick={() => setTab(id)}
             className={cn(
-              'relative px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+              'relative px-4 py-2.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
               tab === id
                 ? 'text-zinc-950 dark:text-zinc-50'
                 : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -514,11 +516,20 @@ export default function ProfilePage() {
             <div className="space-y-4 p-5 text-sm">
               <div className="space-y-2">
                 <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Color Theme
+                  Color theme
                 </span>
                 <ThemePicker
                   value={currentAccent}
                   onChange={(accentTheme) => updateSettings({ accentTheme })}
+                />
+              </div>
+              <div className="space-y-2 border-t border-zinc-900/10 pt-4 dark:border-white/[0.08]">
+                <span className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  Font
+                </span>
+                <FontPicker
+                  value={currentFont}
+                  onChange={(font) => updateSettings({ font })}
                 />
               </div>
               <div className="grid gap-4 border-t border-zinc-900/10 pt-4 sm:grid-cols-2 dark:border-white/[0.08]">
@@ -641,7 +652,7 @@ export default function ProfilePage() {
                 <Download className="h-3.5 w-3.5" />
                 Export CSV
               </Button>
-              <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[7px] border border-zinc-900/20 bg-white/85 px-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-900 hover:bg-white dark:border-white/20 dark:bg-white/6 dark:text-zinc-100 dark:hover:bg-white/12">
+              <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-[7px] border border-zinc-900/20 bg-white/85 px-3 font-mono text-[11px] font-semibold text-zinc-900 hover:bg-white dark:border-white/20 dark:bg-white/6 dark:text-zinc-100 dark:hover:bg-white/12">
                 <Upload className="h-3.5 w-3.5" />
                 Import JSON
                 <input
@@ -690,7 +701,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setEditAvatar('')}
-                  className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 hover:text-[var(--accent-text)] cursor-pointer"
+                  className="font-mono text-[10px] font-semibold text-zinc-500 hover:text-[var(--accent-text)] cursor-pointer"
                 >
                   Use initials
                 </button>

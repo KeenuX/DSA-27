@@ -330,7 +330,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setHeatmapRange(days)}
                 className={cn(
-                  'doherty-press rounded-[5px] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer',
+                  'doherty-press rounded-[5px] px-2.5 py-1 font-mono text-[10px] font-bold transition-colors cursor-pointer',
                   heatmapRange === days
                     ? 'bg-zinc-950 text-[#ffa116] dark:bg-[#ffa116] dark:text-zinc-950'
                     : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
@@ -355,7 +355,7 @@ export default function DashboardPage() {
                   </CardDescription>
                 </div>
                 {lcCalLoading && (
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <span className="font-mono text-[10px] text-zinc-400">
                     Loading…
                   </span>
                 )}

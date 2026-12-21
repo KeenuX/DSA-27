@@ -143,7 +143,7 @@ export default function AuthCallbackPage() {
             Signed in! Redirecting…
           </div>
         ) : (
-          <p className="font-mono text-xs uppercase tracking-wider text-zinc-500">
+          <p className="font-mono text-xs text-zinc-500">
             Completing sign-in…
           </p>
         )}

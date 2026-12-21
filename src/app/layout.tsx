@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, Itim, JetBrains_Mono } from 'next/font/google';
 import { AppShell } from '@/components/layout/AppShell';
 import { Providers } from '@/components/layout/Providers';
 import { LiquidGlassDefs } from '@/components/ui/LiquidGlassDefs';
@@ -14,6 +14,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
+const itim = Itim({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-itim',
   display: 'swap',
 });
 
@@ -125,8 +132,18 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      data-font="itim"
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable} ${itim.variable}`}
+    >
       <body className="antialiased">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)dsa27_font=([^;]+)/);if(m&&decodeURIComponent(m[1])==='classic'){document.documentElement.dataset.font='classic';}}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

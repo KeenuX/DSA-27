@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {pendingRoute ? RouteSkeletonForPath(pendingRoute) : children}
         </main>
 
-        <footer className="apple-glass-bar border-t border-zinc-900/18 px-4 py-4 font-mono text-[11px] uppercase tracking-wider text-zinc-600 dark:border-white/16 dark:text-zinc-400 no-print">
+        <footer className="apple-glass-bar border-t border-zinc-900/18 px-4 py-4 font-mono text-[11px] text-zinc-600 dark:border-white/16 dark:text-zinc-400 no-print">
           <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
               <AppLogo size={20} />
@@ -150,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setCookieBoxOpen(true)}
-                className="uppercase tracking-wider hover:text-[var(--accent-text)]"
+                className="hover:text-[var(--accent-text)]"
               >
                 Cookies
               </button>

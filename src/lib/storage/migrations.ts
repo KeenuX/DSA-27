@@ -157,6 +157,7 @@ export const exportBundleSchema = z.object({
     settings: z.object({
       theme: z.enum(['system', 'light', 'dark']),
       accentTheme: z.enum(['amber', 'sage', 'cobalt', 'terracotta']).optional(),
+      font: z.enum(['itim', 'classic']).optional(),
       defaultPlatform: z.enum(['both', 'lc', 'cf']),
       showOptional: z.boolean(),
       compactDensity: z.boolean(),

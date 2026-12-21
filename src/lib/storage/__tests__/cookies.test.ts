@@ -3,6 +3,7 @@ import {
   ACCENT_COOKIE_NAME,
   createDualAuthStorage,
   deleteChunkedCookie,
+  FONT_COOKIE_NAME,
   getChunkedCookie,
   getCookie,
   getCookieConsent,
@@ -90,13 +91,16 @@ describe('cookies & dual auth storage', () => {
     expect(getCookieConsent()).toBeNull();
     setPreferenceCookie(THEME_COOKIE_NAME, 'dark');
     setPreferenceCookie(ACCENT_COOKIE_NAME, 'amber');
+    setPreferenceCookie(FONT_COOKIE_NAME, 'classic');
     setPreferenceCookie(RETURN_TO_COOKIE_NAME, '/roadmap');
     expect(getPreferenceCookie(THEME_COOKIE_NAME)).toBe('dark');
+    expect(getPreferenceCookie(FONT_COOKIE_NAME)).toBe('classic');
 
     setCookieConsent('essential');
     expect(getCookieConsent()).toBe('essential');
     expect(getCookie(THEME_COOKIE_NAME)).toBeNull();
     expect(getCookie(ACCENT_COOKIE_NAME)).toBeNull();
+    expect(getCookie(FONT_COOKIE_NAME)).toBeNull();
     expect(getCookie(RETURN_TO_COOKIE_NAME)).toBeNull();
 
     // New preference writes are skipped while essential-only is selected

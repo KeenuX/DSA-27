@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-itim), var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-itim), var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   /* +23% border-radius scale for all Tailwind rounded-* tokens (bumped from +18%) */
   --radius-xs: 0.1538rem;
   --radius-sm: 0.3075rem;
@@ -31,6 +31,8 @@
 }
 
 :root {
+  --font-sans: var(--font-itim), var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-itim), var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   --background: #f4f3ef;
   --foreground: #0e0e10;
   --card: #ffffff;
@@ -58,6 +60,11 @@
   --doherty-instant: 80ms;
   --doherty-fast: 150ms;
   --doherty-limit: 350ms;
+}
+
+:root[data-font='classic'] {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
@@ -222,8 +229,16 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 code,
 pre,
+kbd,
 .font-mono {
   font-family: var(--font-mono);
 }

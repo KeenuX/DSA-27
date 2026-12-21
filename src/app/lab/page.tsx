@@ -136,7 +136,7 @@ export default function LabPage() {
           <div className="border-b border-zinc-900/10 px-5 py-4 dark:border-white/[0.08]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold text-zinc-400">
                   <span>Phase {ds.phase}</span>
                   <ChevronRight className="h-3 w-3" />
                   <span className="text-[#ffa116]">#{ds.order}</span>
@@ -154,7 +154,7 @@ export default function LabPage() {
                   <Link
                     key={s}
                     href={`/roadmap#step-${s}`}
-                    className="rounded-[5px] border border-zinc-900/14 px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 transition-colors hover:border-[#ffa116] hover:text-[#ffa116] dark:border-white/14 dark:text-zinc-300"
+                    className="rounded-[5px] border border-zinc-900/14 px-2 py-1 font-mono text-[10px] font-semibold text-zinc-600 transition-colors hover:border-[#ffa116] hover:text-[#ffa116] dark:border-white/14 dark:text-zinc-300"
                   >
                     Step {s} →
                   </Link>
@@ -167,7 +167,7 @@ export default function LabPage() {
             {/* Focus & Common Mistake */}
             <div className="space-y-3 text-sm">
               <p className="leading-relaxed text-zinc-700 dark:text-zinc-300">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mr-2">
+                <span className="font-mono text-[10px] font-semibold text-zinc-400 mr-2">
                   Focus
                 </span>
                 {ds.implementationFocus}
@@ -184,7 +184,7 @@ export default function LabPage() {
 
             {/* 3-Step Completion Checklist */}
             <div className="space-y-2">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="font-mono text-[10px] font-semibold text-zinc-400">
                 Progress Checklist
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -233,7 +233,7 @@ export default function LabPage() {
             {/* GitHub Link & Notes */}
             <div className="space-y-3 border-t border-zinc-900/10 pt-4 dark:border-white/[0.08]">
               <div className="space-y-1">
-                <label className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <label className="font-mono text-[10px] font-semibold text-zinc-400">
                   GitHub Link (optional)
                 </label>
                 <Input
@@ -250,7 +250,7 @@ export default function LabPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <label className="font-mono text-[10px] font-semibold text-zinc-400">
                   Notes &amp; Invariants
                 </label>
                 <Textarea

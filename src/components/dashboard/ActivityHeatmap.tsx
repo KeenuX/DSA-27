@@ -108,7 +108,7 @@ export const ActivityHeatmap = React.memo(function ActivityHeatmap({
       )}
 
       {/* Compact Less → More legend */}
-      <div className="mt-2.5 flex items-center justify-end gap-1 font-mono text-[9px] uppercase tracking-wider text-zinc-500">
+      <div className="mt-2.5 flex items-center justify-end gap-1 font-mono text-[9px] text-zinc-500">
         <span>Less</span>
         {([0, 1, 2, 3, 4] as const).map((lvl) => (
           <span key={lvl} className={cn('inline-block h-2.5 w-2.5 rounded-[5px]', cellColor(lvl))} />

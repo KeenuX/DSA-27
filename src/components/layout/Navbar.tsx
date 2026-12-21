@@ -73,12 +73,12 @@ export function Navbar() {
         {/* Pure SVG brand mark */}
         <Link href="/" className="doherty-press flex shrink-0 items-center gap-2">
           <AppLogo size={28} />
-          <span className="hidden sm:block font-mono text-xs font-bold uppercase tracking-[0.14em] text-zinc-950 dark:text-zinc-50">
+          <span className="hidden sm:block font-mono text-xs font-bold text-zinc-950 dark:text-zinc-50">
             {UI_STRINGS.appName}
           </span>
         </Link>
 
-        {/* Minimal uppercase mono nav */}
+        {/* Minimal mono nav */}
         <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 overflow-x-auto">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -91,7 +91,7 @@ export function Navbar() {
                 onMouseEnter={() => warmRoute(item.href)}
                 onFocus={() => warmRoute(item.href)}
                 className={cn(
-                  'relative flex items-center gap-1.5 rounded-[5px] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors',
+                  'relative flex items-center gap-1.5 rounded-[5px] px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors',
                   active
                     ? 'bg-zinc-950 text-[var(--accent)] dark:bg-[var(--accent)] dark:text-[var(--accent-fg)]'
                     : 'text-zinc-600 hover:bg-zinc-900/8 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/8 dark:hover:text-zinc-50'
@@ -130,7 +130,7 @@ export function Navbar() {
               ) : theme === 'light' ? (
                 <Sun className="h-3.5 w-3.5" />
               ) : (
-                <span className="font-mono text-[9px] font-bold uppercase">Auto</span>
+                <span className="font-mono text-[9px] font-bold">Auto</span>
               )}
             </BlurCrossfadeIcon>
           </button>
@@ -158,7 +158,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-[5px] border border-zinc-950 bg-[var(--accent)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-fg)] shadow-[2px_2px_0_0_#0e0e10] hover:-translate-x-[1px] hover:-translate-y-[1px] dark:border-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 rounded-[5px] border border-zinc-950 bg-[var(--accent)] px-3 py-1.5 font-mono text-[11px] font-bold text-[var(--accent-fg)] shadow-[2px_2px_0_0_#0e0e10] hover:-translate-x-[1px] hover:-translate-y-[1px] dark:border-[var(--accent)]"
             >
               <LogIn className="h-3 w-3" />
               <span>Sign in</span>
@@ -197,7 +197,7 @@ export function Navbar() {
                   onMouseEnter={() => warmRoute(item.href)}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'flex items-center justify-between rounded-[5px] border px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider',
+                    'flex items-center justify-between rounded-[5px] border px-3 py-2 font-mono text-[11px] font-semibold',
                     active
                       ? 'border-zinc-950 bg-zinc-950 text-[var(--accent)] dark:border-[var(--accent)] dark:bg-[var(--accent)] dark:text-[var(--accent-fg)]'
                       : 'border-zinc-900/12 text-zinc-700 hover:bg-zinc-900/6 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/8'

@@ -123,11 +123,11 @@ export default function OnboardingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <AppLogo size={30} />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffa116]">
+              <span className="font-mono text-[10px] font-bold text-[#ffa116]">
                 Quick Setup
               </span>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            <span className="font-mono text-[10px] text-zinc-500">
               Takes 20 sec
             </span>
           </div>
@@ -144,7 +144,7 @@ export default function OnboardingPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="onboard-name"
-                className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300"
+                className="font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"
               >
                 Your Name <span className="text-[#ff375f]">*</span>
               </label>
@@ -164,7 +164,7 @@ export default function OnboardingPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="onboard-lc"
-                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300"
+                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"
                 >
                   <Code2 className="h-3.5 w-3.5 text-[#ffa116]" />
                   LeetCode ID
@@ -182,7 +182,7 @@ export default function OnboardingPage() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="onboard-cf"
-                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300"
+                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"
                 >
                   <Trophy className="h-3.5 w-3.5 text-[#3b82f6]" />
                   Codeforces ID
@@ -200,7 +200,7 @@ export default function OnboardingPage() {
 
             {/* Study Pace */}
             <div className="space-y-2">
-              <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+              <span className="block font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
                 Study Pace
               </span>
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -232,7 +232,7 @@ export default function OnboardingPage() {
                       )}
                     >
                       <div>
-                        <div className="font-mono text-xs font-bold uppercase tracking-wider">
+                        <div className="font-mono text-xs font-bold">
                           {option.title}
                         </div>
                         <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -248,7 +248,7 @@ export default function OnboardingPage() {
 
             {/* Default Focus */}
             <div className="space-y-2">
-              <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+              <span className="block font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
                 Default Problem Focus
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -264,7 +264,7 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => setPlatformFocus(opt.value)}
                     className={cn(
-                      'doherty-press rounded-md border px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                      'doherty-press rounded-md border px-2 py-2 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
                       platformFocus === opt.value
                         ? 'border-zinc-950 bg-zinc-950 text-[#ffa116] dark:border-[#ffa116] dark:bg-[#ffa116] dark:text-zinc-950'
                         : 'border-zinc-900/18 bg-white/50 text-zinc-700 hover:bg-white/80 dark:border-white/16 dark:bg-white/4 dark:text-zinc-300 dark:hover:bg-white/8'
@@ -301,7 +301,7 @@ export default function OnboardingPage() {
                     // Ignore storage errors
                   }
                 }}
-                className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+                className="font-mono text-[11px] text-zinc-500 hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
               >
                 Skip for now
               </Link>

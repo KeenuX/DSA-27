@@ -93,7 +93,7 @@ export function ThemePicker({ value, onChange, compact = false }: ThemePickerPro
                   className="h-2 w-2 shrink-0 rounded-full border border-black/15 dark:border-white/15"
                   style={{ backgroundColor: theme.swatches.accentDark }}
                 />
-                <span className="truncate font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-zinc-50">
+                <span className="truncate font-mono text-[11px] font-bold text-zinc-950 dark:text-zinc-50">
                   {theme.label}
                 </span>
               </div>

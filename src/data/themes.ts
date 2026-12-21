@@ -1,4 +1,35 @@
-import type { AccentTheme } from '@/types';
+import type { AccentTheme, AppFont } from '@/types';
+
+export interface AppFontDefinition {
+  id: AppFont;
+  label: string;
+  subtitle: string;
+  sample: string;
+  previewFontFamily: string;
+}
+
+export const DEFAULT_APP_FONT: AppFont = 'itim';
+
+export const APP_FONTS: readonly AppFontDefinition[] = [
+  {
+    id: 'itim',
+    label: 'Itim (Default)',
+    subtitle: 'Friendly handwritten & rounded',
+    sample: 'Aa Bb Cc · 27-Step DSA',
+    previewFontFamily: 'var(--font-itim), ui-sans-serif, system-ui, sans-serif',
+  },
+  {
+    id: 'classic',
+    label: 'Inter & Mono',
+    subtitle: 'Original crisp sans + monospace',
+    sample: 'Aa Bb Cc · 27-Step DSA',
+    previewFontFamily: 'var(--font-inter), ui-sans-serif, system-ui, sans-serif',
+  },
+] as const;
+
+export function isAppFont(value: unknown): value is AppFont {
+  return value === 'itim' || value === 'classic';
+}
 
 export interface AccentThemeDefinition {
   id: AccentTheme;

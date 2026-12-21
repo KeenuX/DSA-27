@@ -29,7 +29,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-sm font-bold uppercase tracking-wide text-zinc-900 dark:text-zinc-50', className)}
+      className={cn('text-sm font-bold text-zinc-900 dark:text-zinc-50', className)}
       {...props}
     />
   );

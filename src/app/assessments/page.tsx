@@ -238,7 +238,7 @@ export default function AssessmentsPage() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                'doherty-press rounded-[5px] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer',
+                'doherty-press rounded-[5px] px-3 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
                 tab === id
                   ? 'bg-zinc-950 text-[#ffa116] dark:bg-[#ffa116] dark:text-zinc-950'
                   : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
@@ -294,7 +294,7 @@ export default function AssessmentsPage() {
             <div className="border-b border-zinc-900/10 px-5 py-4 dark:border-white/[0.08]">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <div className="flex items-center gap-2 font-mono text-[10px] font-semibold text-zinc-400">
                     <span>Phase {pa.phase} Check</span>
                     <span>·</span>
                     <span>{pa.recommendedMinutes} min target</span>
@@ -381,7 +381,7 @@ export default function AssessmentsPage() {
 
               {history.length > 0 && (
                 <div className="border-t border-zinc-900/10 pt-3 dark:border-white/[0.08]">
-                  <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <div className="mb-2 font-mono text-[10px] font-semibold text-zinc-400">
                     Past Attempts
                   </div>
                   <div className="divide-y divide-zinc-900/8 dark:divide-white/[0.05]">

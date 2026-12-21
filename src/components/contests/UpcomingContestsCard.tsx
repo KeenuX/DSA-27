@@ -101,13 +101,13 @@ export function UpcomingContestsCard() {
                   setExpanded(false);
                 }}
                 className={cn(
-                  'rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer',
+                  'rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-bold transition-colors cursor-pointer',
                   filter === tab
                     ? 'border-zinc-950 bg-[var(--accent)] text-[var(--accent-fg)] dark:border-[var(--accent)]'
                     : 'border-zinc-900/14 text-zinc-500 hover:border-zinc-900/30 hover:text-zinc-900 dark:border-white/14 dark:text-zinc-400 dark:hover:text-zinc-100'
                 )}
               >
-                {tab}
+                {tab === 'all' ? 'All' : tab.toUpperCase()}
               </button>
             ))}
             <button
@@ -168,7 +168,7 @@ export function UpcomingContestsCard() {
                   </div>
                   <span
                     className={cn(
-                      'shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider tabular-nums',
+                      'shrink-0 font-mono text-[10px] font-bold tabular-nums',
                       within24h ? 'text-[var(--accent-text)]' : 'text-zinc-500 dark:text-zinc-400'
                     )}
                   >
@@ -185,7 +185,7 @@ export function UpcomingContestsCard() {
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 hover:text-[var(--accent-text)] cursor-pointer"
+              className="font-mono text-[10px] font-semibold text-zinc-500 hover:text-[var(--accent-text)] cursor-pointer"
             >
               {expanded ? 'Show fewer' : `Show ${hiddenCount} more`}
             </button>

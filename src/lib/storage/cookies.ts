@@ -2,6 +2,7 @@ export const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 400; // 400 days (browser max)
 export const CONSENT_COOKIE_NAME = 'dsa27_cookie_consent';
 export const THEME_COOKIE_NAME = 'dsa27_theme';
 export const ACCENT_COOKIE_NAME = 'dsa27_accent';
+export const FONT_COOKIE_NAME = 'dsa27_font';
 export const RETURN_TO_COOKIE_NAME = 'dsa27_return_to';
 
 export type CookieConsentValue = 'all' | 'essential';
@@ -186,6 +187,7 @@ export function getPreferenceCookie(name: string): string | null {
 export function clearPreferenceCookies(): void {
   deleteCookie(THEME_COOKIE_NAME);
   deleteCookie(ACCENT_COOKIE_NAME);
+  deleteCookie(FONT_COOKIE_NAME);
   deleteCookie(RETURN_TO_COOKIE_NAME);
 }
 
